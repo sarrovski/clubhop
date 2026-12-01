@@ -22,7 +22,7 @@ interface TripSheetProps {
   expanded: boolean;
   onToggle: () => void;
   onOpenCasino: (id: string) => void;
-  maxHeight: string;
+  maxHeight?: string;
 }
 
 /** Persistent (non-modal) bottom sheet over the map. */
@@ -39,10 +39,10 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
       ref={ref}
       aria-labelledby="trip-sheet-title"
       style={{ maxHeight }}
-      className="glass-strong absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-sheet shadow-sheet ring-1 ring-glass-edge"
+      className="glass-strong absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-sheet shadow-sheet ring-1 ring-glass-edge md:static md:min-h-0 md:flex-1 md:rounded-panel md:pt-4 md:shadow-glass"
     >
       {/* Grab handle: mouse/touch convenience; keyboard users use the List button. */}
-      <div aria-hidden="true" onClick={onToggle} className="flex h-6 w-full shrink-0 cursor-pointer items-center justify-center">
+      <div aria-hidden="true" onClick={onToggle} className="flex h-6 w-full shrink-0 cursor-pointer items-center justify-center md:hidden">
         <span className="h-1 w-10 rounded-full bg-black/15" />
       </div>
 
@@ -59,7 +59,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
                   onClick={onToggle}
                   aria-expanded={expanded}
                   aria-controls="trip-stop-list"
-                  className="-mt-2 -mr-1 inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full bg-black/5 px-4 text-base font-semibold hover:bg-black/10"
+                  className="-mt-2 -mr-1 inline-flex min-h-tap shrink-0 md:hidden items-center gap-1 rounded-full bg-black/5 px-4 text-base font-semibold hover:bg-black/10"
                 >
                   {expanded ? "Hide" : "List"}
                   {expanded ? (
@@ -112,7 +112,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
           </p>
         )}
 
-        <div id="trip-stop-list" hidden={!expanded} className="pb-2">
+        <div id="trip-stop-list" className={`pb-2 md:mt-2 md:block ${expanded ? "" : "hidden"}`}>
           {ready && stops.length > 0 && <StopList stops={stops} onOpen={onOpenCasino} />}
           {ready && plan.skippedJoined.length > 0 && (
             <p className="py-3 text-sm text-muted">
@@ -126,7 +126,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
         </div>
       </div>
 
-      <div className="shrink-0 px-gutter pt-2 pb-[calc(var(--spacing-nav-clear)+env(safe-area-inset-bottom))]">
+      <div className="shrink-0 px-gutter pt-2 pb-[calc(var(--spacing-nav-clear)+env(safe-area-inset-bottom))] md:pb-4">
         <ButtonLink
           block
           external

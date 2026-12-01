@@ -17,16 +17,16 @@ export function ClubsScreen() {
 
   return (
     <div className="animate-fade-in">
-      <header className="relative h-60 overflow-hidden bg-ink">
-        <Photo src={HERO_PHOTOS.valley} preload />
+      <header className="relative h-60 overflow-hidden bg-ink md:h-[320px]">
+        <Photo src={HERO_PHOTOS.valley} preload sizes="100vw" />
         <div aria-hidden="true" className="scrim-hero absolute inset-0" />
-        <div className="relative flex h-full flex-col justify-end px-gutter pb-16 text-white">
-          <h1 className="text-display font-bold">My clubs</h1>
-          <p className="mt-1 text-base text-white/90">Sign-up offers work once per club.</p>
+        <div className="page-x relative flex h-full flex-col justify-end pb-16 text-white md:pb-20">
+          <h1 className="text-display font-bold md:text-hero">My clubs</h1>
+          <p className="mt-1 text-base text-white/90 md:text-lg">Sign-up offers work once per club.</p>
         </div>
       </header>
 
-      <dl className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-gutter">
+      <dl className="page-x relative z-10 -mt-12 grid grid-cols-2 gap-3 md:grid-cols-[repeat(2,minmax(0,18rem))] md:gap-4">
         <div className="glass-strong rounded-panel p-4 shadow-glass ring-1 ring-black/5">
           <dt className="text-base text-muted">Clubs joined</dt>
           <dd className="mt-1 text-display font-bold tabular-nums">
@@ -41,16 +41,16 @@ export function ClubsScreen() {
         </div>
       </dl>
 
-      <p className="mt-5 px-gutter text-base text-muted">
+      <p className="page-x mt-5 text-base text-muted">
         Mark the clubs you’ve joined and we’ll hide offers you can’t use again.
       </p>
 
-      <h2 className="mt-6 px-gutter text-title font-bold">All clubs</h2>
-      <ul className="mt-2 divide-y divide-line px-gutter">
+      <h2 className="page-x mt-6 text-title font-bold md:mt-10">All clubs</h2>
+      <ul className="page-x mt-2 divide-y divide-line md:grid md:grid-cols-2 md:gap-x-10 md:divide-y-0">
         {sorted.map((c) => {
           const isMember = isJoined(c.id);
           return (
-            <li key={c.id} className="flex items-center gap-2 py-3">
+            <li key={c.id} className="flex items-center gap-2 py-3 md:border-b md:border-line">
               <button
                 type="button"
                 onClick={() => openCasino(c.id)}
@@ -88,7 +88,7 @@ export function ClubsScreen() {
         })}
       </ul>
 
-      <SampleNote className="mt-4" />
+      <SampleNote className="mt-4 md:mt-10" />
     </div>
   );
 }

@@ -17,17 +17,17 @@ export function AgeGate() {
 
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden bg-ink">
-      <Photo src={HERO_PHOTOS.valley} preload className={denied ? "grayscale" : ""} />
+      <Photo src={HERO_PHOTOS.valley} preload sizes="100vw" className={denied ? "grayscale" : ""} />
       <div aria-hidden="true" className="scrim-hero absolute inset-0" />
 
-      <div className="relative px-gutter pt-[max(20px,env(safe-area-inset-top))]">
+      <div className="page-x relative pt-[max(20px,env(safe-area-inset-top))] md:pt-8">
         <p className="glass inline-flex h-10 items-center rounded-full px-4 text-base font-bold tracking-tight text-ink">
           ClubHop
         </p>
       </div>
 
-      <div className="relative mt-auto px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-        <div className="glass-strong rounded-panel p-5 shadow-glass ring-1 ring-glass-edge">
+      <div className="relative mt-auto px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:my-auto md:pb-0">
+        <div className="glass-strong rounded-panel p-5 shadow-glass ring-1 ring-glass-edge md:mx-auto md:max-w-[480px] md:p-8">
           {denied ? (
             <>
               <h1 ref={headingRef} tabIndex={-1} className="text-headline font-bold outline-none">

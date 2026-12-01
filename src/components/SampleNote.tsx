@@ -17,8 +17,8 @@ interface Credit {
 export function SampleNote({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <footer className={`px-gutter py-6 text-sm text-muted ${className}`}>
-      <p>
+    <footer className={`page-x py-6 text-sm text-muted ${className}`}>
+      <p className="md:max-w-3xl">
         Prototype. All casinos, offers and codes are sample data, not real promotions. Photos are illustrative and do
         not show these casinos. Distances are from downtown Reno.
       </p>

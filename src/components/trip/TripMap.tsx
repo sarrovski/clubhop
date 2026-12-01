@@ -25,9 +25,11 @@ interface TripMapProps {
   /** Heights covered by the floating header and the bottom sheet, so the route is framed between them. */
   topInset: number;
   bottomInset: number;
+  /** Width covered by the desktop sidebar. */
+  leftInset?: number;
 }
 
-export function TripMap({ route, from, to, stops, others, onSelect, topInset, bottomInset }: TripMapProps) {
+export function TripMap({ route, from, to, stops, others, onSelect, topInset, bottomInset, leftInset = 0 }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const libRef = useRef<MapLib | null>(null);
@@ -130,24 +132,30 @@ export function TripMap({ route, from, to, stops, others, onSelect, topInset, bo
 
   // Frame the route between the header and the sheet. Refit when the route changes, or when the
   // panels settle to a noticeably different size (not on every small resize).
-  const fittedRef = useRef<{ route: RouteResult | null; top: number; bottom: number }>({ route: null, top: 0, bottom: 0 });
+  const fittedRef = useRef<{ route: RouteResult | null; top: number; bottom: number; left: number }>({
+    route: null,
+    top: 0,
+    bottom: 0,
+    left: 0,
+  });
   useEffect(() => {
     const map = mapRef.current;
     if (status !== "ready" || !map || !route) return;
     const last = fittedRef.current;
-    const moved = Math.abs(last.top - topInset) > 24 || Math.abs(last.bottom - bottomInset) > 24;
+    const moved =
+      Math.abs(last.top - topInset) > 24 || Math.abs(last.bottom - bottomInset) > 24 || last.left !== leftInset;
     if (last.route === route && !moved) return;
-    fittedRef.current = { route, top: topInset, bottom: bottomInset };
+    fittedRef.current = { route, top: topInset, bottom: bottomInset, left: leftInset };
     const h = map.getContainer().clientHeight;
     const top = topInset + 24;
     // + room for the attribution bar and a pin above the sheet
     const bottom = Math.max(24, Math.min(bottomInset + 52, h - top - 80));
     map.fitBounds(boundsOf(route.coordinates), {
-      padding: { top, left: 40, right: 56, bottom },
+      padding: { top, left: leftInset + 40, right: 56, bottom },
       duration: last.route === route ? 200 : 500,
       maxZoom: 13,
     });
-  }, [route, status, topInset, bottomInset]);
+  }, [route, status, topInset, bottomInset, leftInset]);
 
   return (
     <div

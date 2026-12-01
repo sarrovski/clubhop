@@ -81,7 +81,7 @@ export function BottomSheet({ open, onClose, title, hideTitle, footer, media, ch
   if (!mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 mx-auto flex max-w-app flex-col justify-end">
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-app flex-col justify-end md:max-w-none md:items-center md:justify-center md:p-8">
       <div
         aria-hidden="true"
         onClick={onClose}
@@ -93,14 +93,14 @@ export function BottomSheet({ open, onClose, title, hideTitle, footer, media, ch
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`glass-strong relative flex max-h-[92dvh] flex-col overflow-hidden rounded-t-sheet shadow-sheet ring-1 ring-glass-edge outline-none transition-transform duration-200 ease-snappy ${
-          visible ? "translate-y-0" : "translate-y-full"
+        className={`glass-strong relative flex max-h-[92dvh] flex-col overflow-hidden rounded-t-sheet shadow-sheet ring-1 ring-glass-edge outline-none transition-[translate,scale,opacity] duration-200 ease-snappy md:max-h-[88dvh] md:w-full md:max-w-[520px] md:rounded-sheet md:shadow-glass ${
+          visible ? "translate-y-0 md:scale-100 md:opacity-100" : "translate-y-full md:translate-y-3 md:scale-[0.98] md:opacity-0"
         }`}
       >
         {media ? (
           <div className="relative shrink-0">
             {media}
-            <div aria-hidden="true" className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-white/80" />
+            <div aria-hidden="true" className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-white/80 md:hidden" />
             <button
               type="button"
               onClick={onClose}
@@ -111,7 +111,7 @@ export function BottomSheet({ open, onClose, title, hideTitle, footer, media, ch
             </button>
           </div>
         ) : (
-          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-black/15" />
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-black/15 md:invisible" />
         )}
         <div className={`flex shrink-0 items-start justify-between gap-2 pl-gutter ${media ? "pt-4 pr-gutter" : "pt-1 pr-1"}`}>
           <h2 id={titleId} className={hideTitle ? "sr-only" : `${media ? "" : "pt-3"} text-title font-bold text-ink`}>

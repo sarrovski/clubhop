@@ -17,12 +17,12 @@ export function CasinoCard({ casino, miles, joined, onOpen }: CasinoCardProps) {
     <button
       type="button"
       onClick={() => onOpen(casino.id)}
-      className="group block w-full overflow-hidden rounded-panel bg-white text-left shadow-card ring-1 ring-black/5 transition-transform duration-150 active:scale-[0.99]"
+      className="group flex h-full w-full flex-col overflow-hidden rounded-panel bg-white text-left shadow-card ring-1 ring-black/5 transition-transform duration-150 active:scale-[0.99]"
     >
       <span className="relative block aspect-[2/1] overflow-hidden bg-surface">
         <Photo
           src={casinoPhoto(casino.id)}
-          sizes="(max-width: 430px) 92vw, 400px"
+          sizes="(max-width: 767px) 92vw, (max-width: 1279px) 46vw, 380px"
           className={`transition-transform duration-200 group-hover:scale-[1.03] ${joined ? "grayscale" : ""}`}
         />
         <span aria-hidden="true" className="scrim-bottom absolute inset-0" />
@@ -41,7 +41,7 @@ export function CasinoCard({ casino, miles, joined, onOpen }: CasinoCardProps) {
         </span>
       </span>
 
-      <span className="block p-4">
+      <span className="flex flex-1 flex-col p-4">
         {joined ? (
           <>
             <span className="block text-amount font-bold text-muted line-through decoration-2">{casino.offerLabel}</span>
@@ -53,7 +53,7 @@ export function CasinoCard({ casino, miles, joined, onOpen }: CasinoCardProps) {
             {casino.extra && <ClubHopExtra extra={casino.extra} className="mt-2" />}
           </>
         )}
-        <span className="mt-3 block text-sm text-muted">{formatVerified(casino.verifiedDaysAgo)}</span>
+        <span className="mt-auto block pt-3 text-sm text-muted">{formatVerified(casino.verifiedDaysAgo)}</span>
       </span>
     </button>
   );

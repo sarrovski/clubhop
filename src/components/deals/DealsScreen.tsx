@@ -47,10 +47,10 @@ export function DealsScreen() {
 
   return (
     <div className="animate-fade-in">
-      <header className="relative h-64 overflow-hidden bg-ink">
-        <Photo src={HERO_PHOTOS.tahoe} preload />
+      <header className="relative h-64 overflow-hidden bg-ink md:h-[380px]">
+        <Photo src={HERO_PHOTOS.tahoe} preload sizes="100vw" />
         <div aria-hidden="true" className="scrim-hero absolute inset-0" />
-        <div className="relative flex h-full flex-col px-gutter pt-4 pb-12">
+        <div className="page-x relative flex h-full flex-col pt-4 pb-12 md:pt-8 md:pb-20">
           <button
             type="button"
             onClick={() => setSheet("area")}
@@ -62,14 +62,16 @@ export function DealsScreen() {
             <ChevronDown aria-hidden="true" className="h-5 w-5" />
           </button>
           <div className="mt-auto text-white">
-            <h1 className="text-display font-bold">Sign-up deals</h1>
-            <p className="mt-1 text-base text-white/90">Free play, points and perks for new members</p>
+            <h1 className="text-display font-bold md:text-hero">Sign-up deals</h1>
+            <p className="mt-1 text-base text-white/90 md:mt-2 md:text-lg">
+              Free play, points and perks for new members around Reno–Tahoe
+            </p>
           </div>
         </div>
       </header>
 
-      <div className="relative z-10 -mt-7 px-gutter">
-        <div className="glass-strong flex gap-2 rounded-panel p-2 shadow-glass ring-1 ring-black/5">
+      <div className="page-x relative z-10 -mt-7 md:-mt-9">
+        <div className="glass-strong flex gap-2 rounded-panel p-2 shadow-glass ring-1 ring-black/5 md:max-w-2xl">
           <div className="relative flex-1">
             <label htmlFor="deal-search" className="sr-only">
               Search casinos
@@ -107,19 +109,17 @@ export function DealsScreen() {
         </div>
       </div>
 
-      <div
-        role="group"
-        aria-label="Reward type"
-        className="glass no-scrollbar sticky top-0 z-20 mt-2 flex gap-2 overflow-x-auto px-gutter py-2"
-      >
-        {TYPE_CHIPS.map((chip) => (
-          <Chip key={chip.value} selected={filters.type === chip.value} onClick={() => update({ type: chip.value })}>
-            {chip.label}
-          </Chip>
-        ))}
+      <div className="glass sticky top-0 z-20 mt-2 md:top-topbar md:mt-4">
+        <div role="group" aria-label="Reward type" className="page-x no-scrollbar flex gap-2 overflow-x-auto py-2">
+          {TYPE_CHIPS.map((chip) => (
+            <Chip key={chip.value} selected={filters.type === chip.value} onClick={() => update({ type: chip.value })}>
+              {chip.label}
+            </Chip>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-2 flex min-h-tap items-center justify-between px-gutter">
+      <div className="page-x mt-2 flex min-h-tap items-center justify-between md:mt-4">
         <p className="text-base font-semibold" aria-live="polite">
           {plural(visible.length, "deal", "deals")}
         </p>
@@ -129,7 +129,7 @@ export function DealsScreen() {
       </div>
 
       {visible.length > 0 ? (
-        <ul className="mt-1 flex flex-col gap-4 px-gutter">
+        <ul className="page-x mt-1 grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
           {visible.map(({ casino, miles }) => (
             <li key={casino.id}>
               <CasinoCard casino={casino} miles={miles} joined={isJoined(casino.id)} onOpen={openCasino} />
@@ -146,12 +146,12 @@ export function DealsScreen() {
       )}
 
       {!showJoined && hiddenJoined > 0 && visible.length > 0 && (
-        <p className="mt-4 px-gutter text-base text-muted">
+        <p className="page-x mt-4 text-base text-muted">
           {plural(hiddenJoined, "club", "clubs")} you joined {hiddenJoined === 1 ? "is" : "are"} hidden.
         </p>
       )}
 
-      <SampleNote className="mt-4" />
+      <SampleNote className="mt-4 md:mt-10" />
 
       <OptionSheet
         open={sheet === "area"}
@@ -184,22 +184,26 @@ interface EmptyStateProps {
 function EmptyState({ filtered, hiddenJoined, onClear, onShowJoined }: EmptyStateProps) {
   const onlyJoined = hiddenJoined > 0;
   return (
-    <div className="mx-gutter mt-2 rounded-panel bg-surface px-5 py-8 text-center">
-      <h2 className="text-title font-bold">{onlyJoined && !filtered ? "You’ve joined every club here" : "No deals match"}</h2>
-      <p className="mx-auto mt-2 max-w-72 text-base text-muted">
-        {onlyJoined && !filtered
-          ? "Sign-up offers work once per club. Try another area, or plan a trip to reach new clubs."
-          : onlyJoined
-            ? `${plural(hiddenJoined, "matching club is", "matching clubs are")} hidden because you joined.`
-            : "Try a different search, reward type or area."}
-      </p>
-      <div className="mt-5 flex flex-col items-center gap-2">
-        {filtered && <Button onClick={onClear}>Clear filters</Button>}
-        {onlyJoined && (
-          <Button variant={filtered ? "plain" : "primary"} onClick={onShowJoined}>
-            Show joined clubs
-          </Button>
-        )}
+    <div className="page-x mt-2">
+      <div className="rounded-panel bg-surface px-5 py-8 text-center md:py-16">
+        <h2 className="text-title font-bold">
+          {onlyJoined && !filtered ? "You’ve joined every club here" : "No deals match"}
+        </h2>
+        <p className="mx-auto mt-2 max-w-72 text-base text-muted">
+          {onlyJoined && !filtered
+            ? "Sign-up offers work once per club. Try another area, or plan a trip to reach new clubs."
+            : onlyJoined
+              ? `${plural(hiddenJoined, "matching club is", "matching clubs are")} hidden because you joined.`
+              : "Try a different search, reward type or area."}
+        </p>
+        <div className="mt-5 flex flex-col items-center gap-2">
+          {filtered && <Button onClick={onClear}>Clear filters</Button>}
+          {onlyJoined && (
+            <Button variant={filtered ? "plain" : "primary"} onClick={onShowJoined}>
+              Show joined clubs
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
