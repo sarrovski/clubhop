@@ -2,7 +2,7 @@
 
 import { ChevronRight, Clock, Flag, Info, Navigation } from "lucide-react";
 import { useEffect, useState } from "react";
-import { HOME_POINT, OFFER_TYPE_LABEL } from "@/lib/data";
+import { HOME_POINT } from "@/lib/data";
 import { formatMiles, formatVerified } from "@/lib/format";
 import { haversineMiles } from "@/lib/geo";
 import { appleDirectionsUrl, googleDirectionsUrl, isApplePlatform } from "@/lib/links";
@@ -24,10 +24,10 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
     <div className="flex flex-col gap-6">
       <div>
         <p className="text-base text-muted">
-          {casino.town} · {formatMiles(miles)} · {OFFER_TYPE_LABEL[casino.offerType]}
+          {casino.town} · {formatMiles(miles)} from {HOME_POINT.label}
         </p>
         {joined ? (
-          <div className="mt-4 rounded-card bg-surface p-4">
+          <div className="mt-4 rounded-card bg-black/5 p-4">
             <p className="text-base font-semibold">Member · sign-up offer used</p>
             <p className="mt-1 text-base text-muted">
               You marked this club as joined. Sign-up offers work once per club.
@@ -35,9 +35,9 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
           </div>
         ) : (
           <>
-            <p className="mt-4 text-display font-bold text-money">{casino.offerLabel}</p>
+            <p className="mt-3 text-display font-bold text-money">{casino.offerLabel}</p>
             <p className="mt-2 text-base text-ink">{casino.description}</p>
-            {casino.extra && <ClubHopExtra extra={casino.extra} className="mt-3 bg-surface" />}
+            {casino.extra && <ClubHopExtra extra={casino.extra} className="mt-3" />}
           </>
         )}
       </div>
@@ -67,19 +67,19 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
       </section>
 
       {casino.freePlayValue > 0 && (
-        <p className="flex gap-3 rounded-card bg-surface p-4 text-base text-ink">
+        <p className="flex gap-3 rounded-card bg-black/5 p-4 text-base text-ink">
           <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
           Free play isn’t cash. You play it through, and only winnings are yours.
         </p>
       )}
 
-      <ul className="-mt-2 divide-y divide-line border-y border-line">
+      <ul className="-mt-2 divide-y divide-black/10 border-y border-black/10">
         <li>
           <a
             href={apple ? appleDirectionsUrl(casino) : googleDirectionsUrl(casino)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-14 items-center gap-3 text-base font-medium hover:bg-surface"
+            className="flex min-h-14 items-center gap-3 text-base font-medium hover:bg-black/5"
           >
             <Navigation aria-hidden="true" className="h-5 w-5 shrink-0" />
             <span className="flex-1">
@@ -96,7 +96,7 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
           <button
             type="button"
             onClick={onReport}
-            className="flex min-h-14 w-full items-center gap-3 text-left text-base font-medium hover:bg-surface"
+            className="flex min-h-14 w-full items-center gap-3 text-left text-base font-medium hover:bg-black/5"
           >
             <Flag aria-hidden="true" className="h-5 w-5 shrink-0" />
             <span className="flex-1">Report wrong deal</span>

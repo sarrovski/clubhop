@@ -61,7 +61,7 @@ export function ReportForm({ casino, onSubmitted, onBack }: ReportFormProps) {
             Choose what’s wrong so we know what to check.
           </p>
         )}
-        <ul className="mt-1 divide-y divide-line">
+        <ul className="mt-1 divide-y divide-black/10">
           {REASONS.map((r, i) => (
             <li key={r}>
               <label htmlFor={`reason-${i}`} className="flex min-h-14 items-center justify-between gap-4">
@@ -95,7 +95,7 @@ export function ReportForm({ casino, onSubmitted, onBack }: ReportFormProps) {
           value={details}
           onChange={(e) => setDetails(e.target.value)}
           placeholder="For example: the desk said it’s $10, not $20"
-          className="mt-2 block w-full resize-none rounded-input bg-surface p-4 text-base text-ink placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-ink"
+          className="mt-2 block w-full resize-none rounded-input bg-black/5 p-4 text-base text-ink placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-ink"
         />
       </div>
     </form>

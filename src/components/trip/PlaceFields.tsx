@@ -25,7 +25,7 @@ export function PlaceFields({ fromId, toId, onChange }: PlaceFieldsProps) {
         type="button"
         onClick={() => onChange(toId, fromId)}
         aria-label="Swap start and destination"
-        className="inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-full bg-surface text-ink hover:bg-surface-strong"
+        className="inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-full bg-black/5 text-ink hover:bg-black/10"
       >
         <ArrowUpDown aria-hidden="true" className="h-5 w-5" />
       </button>
@@ -43,7 +43,7 @@ interface PlaceSelectProps {
 
 function PlaceSelect({ id, label, value, onChange, marker }: PlaceSelectProps) {
   return (
-    <div className="relative flex h-tap items-center rounded-input bg-surface focus-within:bg-white focus-within:outline-2 focus-within:outline-ink">
+    <div className="relative flex h-tap items-center rounded-input bg-black/5 focus-within:bg-white focus-within:outline-2 focus-within:outline-ink">
       <span
         aria-hidden="true"
         className={`ml-4 h-2.5 w-2.5 shrink-0 ${marker === "start" ? "rounded-full border-2 border-ink" : "bg-ink"}`}

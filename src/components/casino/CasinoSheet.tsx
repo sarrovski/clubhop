@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getCasino } from "@/lib/data";
+import { getCasino, OFFER_TYPE_LABEL } from "@/lib/data";
+import { casinoPhoto } from "@/lib/images";
 import type { Casino } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
+import { Photo } from "../ui/Photo";
 import { CasinoInfo } from "./CasinoInfo";
 import { CodeView } from "./CodeView";
 import { ReportForm, REPORT_FORM_ID } from "./ReportForm";
@@ -68,6 +70,17 @@ export function CasinoSheet() {
       onClose={closeCasino}
       title={view === "info" ? casino.name : TITLES[view]}
       footer={footer[view]}
+      media={
+        view === "info" ? (
+          <div className="relative aspect-[16/7] bg-surface">
+            <Photo src={casinoPhoto(casino.id)} className={joined ? "grayscale" : ""} />
+            <div aria-hidden="true" className="scrim-bottom absolute inset-0" />
+            <span className="glass absolute bottom-3 left-4 rounded-full px-3 py-1 text-sm font-semibold text-ink">
+              {OFFER_TYPE_LABEL[casino.offerType]}
+            </span>
+          </div>
+        ) : undefined
+      }
     >
       {view === "info" && <CasinoInfo casino={casino} joined={joined} onReport={() => setView("report")} />}
       {view === "code" && (

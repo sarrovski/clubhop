@@ -19,12 +19,12 @@ export function CodeView({ casino, joined, onMarkJoined, onBack }: CodeViewProps
         Show this at the {casino.name} players club desk with a valid photo ID.
       </p>
 
-      <div className="mt-6 w-full rounded-card bg-surface px-4 py-6">
+      <div className="mt-6 w-full rounded-panel bg-white px-4 py-6 shadow-card ring-1 ring-black/5">
         <p className="text-sm font-medium text-muted">Sign-up code</p>
         <p className="mt-1 text-display font-bold tracking-wider tabular-nums" aria-label={code.split("").join(" ")}>
           {code}
         </p>
-        <div className="mx-auto mt-5 w-48 rounded-input bg-white p-3">
+        <div className="mx-auto mt-5 w-48 rounded-input bg-white p-3 ring-1 ring-black/10">
           <QrPlaceholder seed={code} />
         </div>
         <p className="mt-4 text-base">
@@ -40,7 +40,7 @@ export function CodeView({ casino, joined, onMarkJoined, onBack }: CodeViewProps
             Marked as joined
           </p>
         ) : (
-          <Button variant="secondary" block onClick={onMarkJoined}>
+          <Button variant="tinted" block onClick={onMarkJoined}>
             I signed up, mark as joined
           </Button>
         )}

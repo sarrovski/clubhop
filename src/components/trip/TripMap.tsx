@@ -22,19 +22,18 @@ interface TripMapProps {
   stops: Stop[];
   others: Stop[];
   onSelect: (id: string) => void;
-  /** Height covered by the bottom sheet, so the route is framed above it. */
+  /** Heights covered by the floating header and the bottom sheet, so the route is framed between them. */
+  topInset: number;
   bottomInset: number;
 }
 
-export function TripMap({ route, from, to, stops, others, onSelect, bottomInset }: TripMapProps) {
+export function TripMap({ route, from, to, stops, others, onSelect, topInset, bottomInset }: TripMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const libRef = useRef<MapLib | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
-  const insetRef = useRef(bottomInset);
-  insetRef.current = bottomInset;
   const [status, setStatus] = useState<Status>("loading");
 
   // Create the map once.
@@ -59,7 +58,7 @@ export function TripMap({ route, from, to, stops, others, onSelect, bottomInset 
           cooperativeGestures: false,
         });
         map.touchZoomRotate.disableRotation();
-        map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
         mapRef.current = map;
 
         timeout = setTimeout(() => {
@@ -129,20 +128,32 @@ export function TripMap({ route, from, to, stops, others, onSelect, bottomInset 
     markersRef.current = markers;
   }, [stops, others, from, to, status]);
 
-  // Frame the route above the sheet whenever the route changes (not on every slider move).
+  // Frame the route between the header and the sheet. Refit when the route changes, or when the
+  // panels settle to a noticeably different size (not on every small resize).
+  const fittedRef = useRef<{ route: RouteResult | null; top: number; bottom: number }>({ route: null, top: 0, bottom: 0 });
   useEffect(() => {
     const map = mapRef.current;
     if (status !== "ready" || !map || !route) return;
-    const maxBottom = Math.max(0, map.getContainer().clientHeight - 120);
+    const last = fittedRef.current;
+    const moved = Math.abs(last.top - topInset) > 24 || Math.abs(last.bottom - bottomInset) > 24;
+    if (last.route === route && !moved) return;
+    fittedRef.current = { route, top: topInset, bottom: bottomInset };
+    const h = map.getContainer().clientHeight;
+    const top = topInset + 24;
+    // + room for the attribution bar and a pin above the sheet
+    const bottom = Math.max(24, Math.min(bottomInset + 52, h - top - 80));
     map.fitBounds(boundsOf(route.coordinates), {
-      padding: { top: 40, left: 40, right: 64, bottom: Math.min(insetRef.current + 32, maxBottom) },
-      duration: 500,
+      padding: { top, left: 40, right: 56, bottom },
+      duration: last.route === route ? 200 : 500,
       maxZoom: 13,
     });
-  }, [route, status]);
+  }, [route, status, topInset, bottomInset]);
 
   return (
-    <div className="absolute inset-0 bg-surface">
+    <div
+      className="trip-map absolute inset-0 bg-surface"
+      style={{ "--sheet-h": `${bottomInset}px` } as React.CSSProperties}
+    >
       <div
         ref={containerRef}
         // MapLibre's CSS forces position: relative on the container, so size it explicitly.
@@ -151,15 +162,23 @@ export function TripMap({ route, from, to, stops, others, onSelect, bottomInset 
         aria-label={`Map of the route from ${from.label} to ${to.label}`}
       />
       {status === "loading" && (
-        <div className="absolute inset-0 flex items-start justify-center bg-surface pt-16" role="status">
-          <span className="flex items-center gap-3 rounded-full bg-white px-4 py-3 text-base font-medium">
+        <div
+          className="absolute inset-x-0 flex items-start justify-center bg-surface"
+          style={{ top: 0, bottom: 0, paddingTop: topInset + 32 }}
+          role="status"
+        >
+          <span className="flex items-center gap-3 rounded-full bg-white px-4 py-3 text-base font-medium shadow-card">
             <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
             Loading map…
           </span>
         </div>
       )}
       {status === "error" && (
-        <div className="absolute inset-0 flex items-start justify-center bg-surface px-8 pt-16 text-center" role="status">
+        <div
+          className="absolute inset-0 flex items-start justify-center bg-surface px-8 text-center"
+          style={{ paddingTop: topInset + 32 }}
+          role="status"
+        >
           <p className="text-base text-muted">
             The map couldn’t load on this connection. Your stops are still listed below.
           </p>
@@ -182,7 +201,7 @@ function stopEl(n: number, name: string, onClick: () => void): HTMLElement {
   btn.type = "button";
   btn.setAttribute("aria-label", `Stop ${n}: ${name}`);
   btn.className = "flex h-11 w-11 items-center justify-center";
-  btn.innerHTML = `<span aria-hidden="true" class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-bold text-white">${n}</span>`;
+  btn.innerHTML = `<span aria-hidden="true" class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-bold text-white shadow-pin">${n}</span>`;
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     onClick();

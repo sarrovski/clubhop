@@ -22,11 +22,12 @@ interface TripSheetProps {
   expanded: boolean;
   onToggle: () => void;
   onOpenCasino: (id: string) => void;
+  maxHeight: string;
 }
 
 /** Persistent (non-modal) bottom sheet over the map. */
 export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSheet(
-  { plan, route, loading, from, to, detour, onDetourChange, expanded, onToggle, onOpenCasino },
+  { plan, route, loading, from, to, detour, onDetourChange, expanded, onToggle, onOpenCasino, maxHeight },
   ref,
 ) {
   const stops = plan?.stops ?? [];
@@ -37,11 +38,12 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
     <section
       ref={ref}
       aria-labelledby="trip-sheet-title"
-      className="absolute inset-x-0 bottom-0 z-10 flex max-h-full flex-col rounded-t-sheet bg-white shadow-sheet"
+      style={{ maxHeight }}
+      className="glass-strong absolute inset-x-0 bottom-0 z-10 flex flex-col rounded-t-sheet shadow-sheet ring-1 ring-glass-edge"
     >
       {/* Grab handle: mouse/touch convenience; keyboard users use the List button. */}
       <div aria-hidden="true" onClick={onToggle} className="flex h-6 w-full shrink-0 cursor-pointer items-center justify-center">
-        <span className="h-1 w-10 rounded-full bg-line" />
+        <span className="h-1 w-10 rounded-full bg-black/15" />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter">
@@ -57,7 +59,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
                   onClick={onToggle}
                   aria-expanded={expanded}
                   aria-controls="trip-stop-list"
-                  className="-mt-2 -mr-2 inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-base font-semibold hover:bg-surface"
+                  className="-mt-2 -mr-1 inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full bg-black/5 px-4 text-base font-semibold hover:bg-black/10"
                 >
                   {expanded ? "Hide" : "List"}
                   {expanded ? (
@@ -84,9 +86,9 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
             <h2 id="trip-sheet-title" className="sr-only">
               Finding your route
             </h2>
-            <div className="h-7 w-56 animate-pulse rounded-md bg-surface-strong" />
-            <div className="mt-2 h-4 w-32 animate-pulse rounded-md bg-surface-strong" />
-            <div className="mt-3 h-6 w-72 max-w-full animate-pulse rounded-md bg-surface-strong" />
+            <div className="h-7 w-56 animate-pulse rounded-md bg-black/10" />
+            <div className="mt-2 h-4 w-32 animate-pulse rounded-md bg-black/10" />
+            <div className="mt-3 h-6 w-72 max-w-full animate-pulse rounded-md bg-black/10" />
           </div>
         )}
 
@@ -98,7 +100,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
           <button
             type="button"
             onClick={() => onDetourChange(plan.widen!.miles)}
-            className="-mx-2 flex min-h-tap items-center rounded-input px-2 text-left text-base font-medium text-ink underline underline-offset-4 hover:bg-surface"
+            className="-mx-2 flex min-h-tap items-center rounded-input px-2 text-left text-base font-medium text-ink underline underline-offset-4 hover:bg-black/5"
           >
             Allow {plan.widen.miles} mi detour to add {plural(plan.widen.added, "more stop", "more stops")}
           </button>
@@ -124,7 +126,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
         </div>
       </div>
 
-      <div className="shrink-0 px-gutter pt-2 pb-3">
+      <div className="shrink-0 px-gutter pt-2 pb-[calc(var(--spacing-nav-clear)+env(safe-area-inset-bottom))]">
         <ButtonLink
           block
           external

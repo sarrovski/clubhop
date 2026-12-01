@@ -11,16 +11,33 @@ import { useRoute } from "./useRoute";
 
 const DEFAULT_DETOUR = 2;
 
+/** Tracks an element's height. When `freeze` is true the last value is kept. */
+function useHeight<T extends HTMLElement>(initial: number, freeze = false) {
+  const ref = useRef<T>(null);
+  const [height, setHeight] = useState(initial);
+  const freezeRef = useRef(freeze);
+  freezeRef.current = freeze;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      if (!freezeRef.current) setHeight(el.offsetHeight);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, height] as const;
+}
+
 export function TripScreen() {
   const { isJoined, joined, openCasino } = useApp();
   const [fromId, setFromId] = useState("reno");
   const [toId, setToId] = useState("south-lake-tahoe");
   const [detour, setDetour] = useState(DEFAULT_DETOUR);
   const [expanded, setExpanded] = useState(false);
-  const [sheetHeight, setSheetHeight] = useState(320);
-  const sheetRef = useRef<HTMLElement>(null);
-  const expandedRef = useRef(expanded);
-  expandedRef.current = expanded;
+  const [headerRef, headerHeight] = useHeight<HTMLElement>(180);
+  // Frame the map against the resting (collapsed) sheet, not the expanded one.
+  const [sheetRef, sheetHeight] = useHeight<HTMLElement>(360, expanded);
 
   const from = useMemo(() => getPlace(fromId), [fromId]);
   const to = useMemo(() => getPlace(toId), [toId]);
@@ -33,22 +50,22 @@ export function TripScreen() {
     [route, detour, joined],
   );
 
-  useEffect(() => {
-    const el = sheetRef.current;
-    if (!el) return;
-    // Track the collapsed height only, so the map frames the route above the resting sheet.
-    const ro = new ResizeObserver(() => {
-      if (!expandedRef.current) setSheetHeight(el.offsetHeight);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   return (
-    <div className="flex h-[calc(100dvh-var(--spacing-nav)-env(safe-area-inset-bottom))] flex-col animate-fade-in">
-      <header className="shrink-0 px-gutter pt-4 pb-3">
-        <h1 className="text-headline font-bold">Plan a trip</h1>
-        <div className="mt-3">
+    <div className="fixed inset-0 mx-auto max-w-app animate-fade-in overflow-hidden">
+      <TripMap
+        route={route}
+        from={from}
+        to={to}
+        stops={plan?.stops ?? []}
+        others={plan?.others ?? []}
+        onSelect={openCasino}
+        topInset={headerHeight}
+        bottomInset={sheetHeight}
+      />
+
+      <header ref={headerRef} className="absolute inset-x-0 top-0 z-10 px-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="glass-strong rounded-panel p-3 shadow-glass ring-1 ring-black/5">
+          <h1 className="px-1 pb-2 text-title font-bold">Plan a trip</h1>
           <PlaceFields
             fromId={fromId}
             toId={toId}
@@ -60,30 +77,20 @@ export function TripScreen() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        <TripMap
-          route={route}
-          from={from}
-          to={to}
-          stops={plan?.stops ?? []}
-          others={plan?.others ?? []}
-          onSelect={openCasino}
-          bottomInset={sheetHeight}
-        />
-        <TripSheet
-          ref={sheetRef}
-          plan={plan}
-          route={route}
-          loading={loading}
-          from={from}
-          to={to}
-          detour={detour}
-          onDetourChange={setDetour}
-          expanded={expanded}
-          onToggle={() => setExpanded((e) => !e)}
-          onOpenCasino={openCasino}
-        />
-      </div>
+      <TripSheet
+        ref={sheetRef}
+        plan={plan}
+        route={route}
+        loading={loading}
+        from={from}
+        to={to}
+        detour={detour}
+        onDetourChange={setDetour}
+        expanded={expanded}
+        onToggle={() => setExpanded((e) => !e)}
+        onOpenCasino={openCasino}
+        maxHeight={`calc(100% - ${headerHeight + 12}px)`}
+      />
     </div>
   );
 }

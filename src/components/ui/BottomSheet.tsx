@@ -16,10 +16,12 @@ interface BottomSheetProps {
   hideTitle?: boolean;
   /** Pinned to the bottom of the sheet, in the thumb zone. */
   footer?: React.ReactNode;
+  /** Optional full-bleed header (e.g. a photo). The close button floats over it. */
+  media?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function BottomSheet({ open, onClose, title, hideTitle, footer, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, title, hideTitle, footer, media, children }: BottomSheetProps) {
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -91,30 +93,44 @@ export function BottomSheet({ open, onClose, title, hideTitle, footer, children 
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative flex max-h-[92dvh] flex-col rounded-t-sheet bg-white shadow-sheet outline-none transition-transform duration-200 ease-snappy ${
+        className={`glass-strong relative flex max-h-[92dvh] flex-col overflow-hidden rounded-t-sheet shadow-sheet ring-1 ring-glass-edge outline-none transition-transform duration-200 ease-snappy ${
           visible ? "translate-y-0" : "translate-y-full"
         }`}
       >
-        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
-        <div className="flex items-start justify-between gap-2 pl-gutter pr-1 pt-1">
-          <h2
-            id={titleId}
-            className={hideTitle ? "sr-only" : "pt-3 text-title font-bold text-ink"}
-          >
+        {media ? (
+          <div className="relative shrink-0">
+            {media}
+            <div aria-hidden="true" className="absolute inset-x-0 top-2 mx-auto h-1 w-10 rounded-full bg-white/80" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="glass absolute top-3 right-3 inline-flex h-tap w-tap items-center justify-center rounded-full text-ink shadow-glass hover:bg-white"
+            >
+              <X aria-hidden="true" className="h-6 w-6" />
+            </button>
+          </div>
+        ) : (
+          <div aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-black/15" />
+        )}
+        <div className={`flex shrink-0 items-start justify-between gap-2 pl-gutter ${media ? "pt-4 pr-gutter" : "pt-1 pr-1"}`}>
+          <h2 id={titleId} className={hideTitle ? "sr-only" : `${media ? "" : "pt-3"} text-title font-bold text-ink`}>
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="ml-auto inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface"
-          >
-            <X aria-hidden="true" className="h-6 w-6" />
-          </button>
+          {!media && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="ml-auto inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-full text-ink hover:bg-black/5"
+            >
+              <X aria-hidden="true" className="h-6 w-6" />
+            </button>
+          )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter pb-4">{children}</div>
         {footer && (
-          <div className="border-t border-line bg-white px-gutter pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t border-black/5 px-gutter pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             {footer}
           </div>
         )}

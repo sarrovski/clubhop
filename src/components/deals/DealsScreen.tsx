@@ -5,11 +5,13 @@ import { useMemo, useState } from "react";
 import { CASINOS, OFFER_TYPE_LABEL, TOWNS } from "@/lib/data";
 import { plural } from "@/lib/format";
 import type { OfferType } from "@/lib/types";
+import { HERO_PHOTOS } from "@/lib/images";
 import { useApp } from "../AppProvider";
 import { SampleNote } from "../SampleNote";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { OptionSheet, type Option } from "../ui/OptionSheet";
+import { Photo } from "../ui/Photo";
 import { Switch } from "../ui/Switch";
 import { CasinoCard } from "./CasinoCard";
 import { applyFilters, DEFAULT_FILTERS, hasActiveFilters, type DealFilters, type SortKey, type TypeFilter } from "./filters";
@@ -45,20 +47,29 @@ export function DealsScreen() {
 
   return (
     <div className="animate-fade-in">
-      <header className="px-gutter pt-4">
-        <button
-          type="button"
-          onClick={() => setSheet("area")}
-          aria-label={`Area: ${areaLabel}. Change area`}
-          className="-ml-1 inline-flex min-h-tap items-center gap-1.5 rounded-full bg-surface pr-3 pl-3 text-base font-semibold text-ink hover:bg-surface-strong"
-        >
-          <MapPin aria-hidden="true" className="h-5 w-5" />
-          {areaLabel}
-          <ChevronDown aria-hidden="true" className="h-5 w-5" />
-        </button>
-        <h1 className="mt-4 text-display font-bold">Sign-up deals</h1>
+      <header className="relative h-64 overflow-hidden bg-ink">
+        <Photo src={HERO_PHOTOS.tahoe} preload />
+        <div aria-hidden="true" className="scrim-hero absolute inset-0" />
+        <div className="relative flex h-full flex-col px-gutter pt-4 pb-12">
+          <button
+            type="button"
+            onClick={() => setSheet("area")}
+            aria-label={`Area: ${areaLabel}. Change area`}
+            className="glass inline-flex min-h-tap items-center gap-1.5 self-start rounded-full px-4 text-base font-semibold text-ink shadow-glass hover:bg-white"
+          >
+            <MapPin aria-hidden="true" className="h-5 w-5" />
+            {areaLabel}
+            <ChevronDown aria-hidden="true" className="h-5 w-5" />
+          </button>
+          <div className="mt-auto text-white">
+            <h1 className="text-display font-bold">Sign-up deals</h1>
+            <p className="mt-1 text-base text-white/90">Free play, points and perks for new members</p>
+          </div>
+        </div>
+      </header>
 
-        <div className="mt-4 flex gap-2">
+      <div className="relative z-10 -mt-7 px-gutter">
+        <div className="glass-strong flex gap-2 rounded-panel p-2 shadow-glass ring-1 ring-black/5">
           <div className="relative flex-1">
             <label htmlFor="deal-search" className="sr-only">
               Search casinos
@@ -72,7 +83,7 @@ export function DealsScreen() {
               placeholder="Search casinos"
               value={filters.query}
               onChange={(e) => update({ query: e.target.value })}
-              className="h-tap w-full rounded-input bg-surface pr-12 pl-12 text-base text-ink placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-ink [&::-webkit-search-cancel-button]:hidden"
+              className="h-tap w-full rounded-input bg-black/5 pr-12 pl-12 text-base text-ink placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-ink [&::-webkit-search-cancel-button]:hidden"
             />
             {filters.query && (
               <button
@@ -89,14 +100,18 @@ export function DealsScreen() {
             type="button"
             onClick={() => setSheet("sort")}
             aria-label={`Sort: ${SORT_OPTIONS.find((o) => o.value === filters.sort)?.label}`}
-            className="inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-input bg-surface text-ink hover:bg-surface-strong"
+            className="inline-flex h-tap w-tap shrink-0 items-center justify-center rounded-input bg-black/5 text-ink hover:bg-black/10"
           >
             <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
-      </header>
+      </div>
 
-      <div role="group" aria-label="Reward type" className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-gutter py-1">
+      <div
+        role="group"
+        aria-label="Reward type"
+        className="glass no-scrollbar sticky top-0 z-20 mt-2 flex gap-2 overflow-x-auto px-gutter py-2"
+      >
         {TYPE_CHIPS.map((chip) => (
           <Chip key={chip.value} selected={filters.type === chip.value} onClick={() => update({ type: chip.value })}>
             {chip.label}
@@ -114,7 +129,7 @@ export function DealsScreen() {
       </div>
 
       {visible.length > 0 ? (
-        <ul className="mt-1 flex flex-col gap-3 px-gutter">
+        <ul className="mt-1 flex flex-col gap-4 px-gutter">
           {visible.map(({ casino, miles }) => (
             <li key={casino.id}>
               <CasinoCard casino={casino} miles={miles} joined={isJoined(casino.id)} onOpen={openCasino} />
@@ -169,7 +184,7 @@ interface EmptyStateProps {
 function EmptyState({ filtered, hiddenJoined, onClear, onShowJoined }: EmptyStateProps) {
   const onlyJoined = hiddenJoined > 0;
   return (
-    <div className="mx-gutter mt-2 rounded-card bg-surface px-5 py-8 text-center">
+    <div className="mx-gutter mt-2 rounded-panel bg-surface px-5 py-8 text-center">
       <h2 className="text-title font-bold">{onlyJoined && !filtered ? "You’ve joined every club here" : "No deals match"}</h2>
       <p className="mx-auto mt-2 max-w-72 text-base text-muted">
         {onlyJoined && !filtered

@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AgeGate />
       ) : (
         <>
-          <main className="pb-[calc(var(--spacing-nav)+env(safe-area-inset-bottom))]">{children}</main>
+          <main className="pb-[calc(var(--spacing-nav-clear)+env(safe-area-inset-bottom))]">{children}</main>
           <BottomNav />
           <CasinoSheet />
         </>

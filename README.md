@@ -32,3 +32,7 @@ src/components/     AppProvider (state), AppShell, AgeGate, BottomNav
   clubs/            My clubs screen
 src/lib/            types, data access, geo math, OSRM client, formatting, links
 ```
+
+## Photos
+
+Illustrative photos come from Wikimedia Commons under CC0 / CC BY / CC BY-SA licenses. They were cropped and resized and live in `src/assets/photos`. Credits are in `data/image-credits.json` and in the app under "Photo credits". The photos don't show the fictional casinos.

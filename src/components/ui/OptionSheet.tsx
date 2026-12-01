@@ -36,7 +36,7 @@ export function OptionSheet<T extends string>({
       <fieldset>
         <legend className="sr-only">{title}</legend>
         {description && <p className="mb-2 text-base text-muted">{description}</p>}
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-black/10">
           {options.map((opt) => {
             const id = `${name}-${opt.value}`;
             const checked = opt.value === value;
