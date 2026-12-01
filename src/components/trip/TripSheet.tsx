@@ -22,12 +22,14 @@ interface TripSheetProps {
   expanded: boolean;
   onToggle: () => void;
   onOpenCasino: (id: string) => void;
+  onRemoveStop: (id: string) => void;
+  onRestoreStops: () => void;
   maxHeight?: string;
 }
 
 /** Persistent (non-modal) bottom sheet over the map. */
 export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSheet(
-  { plan, route, loading, from, to, detour, onDetourChange, expanded, onToggle, onOpenCasino, maxHeight },
+  { plan, route, loading, from, to, detour, onDetourChange, expanded, onToggle, onOpenCasino, onRemoveStop, onRestoreStops, maxHeight },
   ref,
 ) {
   const stops = plan?.stops ?? [];
@@ -73,7 +75,11 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
             </div>
             <p className="mt-0.5 text-sm text-muted">
               {formatMiles(route.miles)}
-              {route.minutes !== null ? ` · ${formatDuration(route.minutes)} without stops` : " straight line"}
+              {route.minutes === null
+                ? " straight line"
+                : stops.length
+                  ? ` · about ${formatDuration(route.minutes + plan.addedMinutes)} with stops (${formatDuration(route.minutes)} driving)`
+                  : ` · ${formatDuration(route.minutes)} driving`}
             </p>
             {totals.length > 0 ? (
               <p className="mt-2 text-lg leading-6 font-semibold text-money">Up to {totals.join(" · ")}</p>
@@ -113,7 +119,24 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
         )}
 
         <div id="trip-stop-list" className={`pb-2 md:mt-2 md:block ${expanded ? "" : "hidden"}`}>
-          {ready && stops.length > 0 && <StopList stops={stops} onOpen={onOpenCasino} />}
+          {ready && stops.length > 0 && <StopList stops={stops} onOpen={onOpenCasino} onRemove={onRemoveStop} />}
+          {ready && plan.removed.length > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 py-2 text-sm text-muted">
+              {plural(plan.removed.length, "stop", "stops")} removed from this trip.
+              <button
+                type="button"
+                onClick={onRestoreStops}
+                className="inline-flex min-h-tap items-center font-semibold text-ink underline underline-offset-4"
+              >
+                Restore
+              </button>
+            </p>
+          )}
+          {ready && stops.length > 0 && (
+            <p className="py-2 text-sm text-muted">
+              Times include about 15 min at each desk. Set yourself a budget before you go, and stick to it.
+            </p>
+          )}
           {ready && plan.skippedJoined.length > 0 && (
             <p className="py-3 text-sm text-muted">
               Skipping {plural(plan.skippedJoined.length, "club", "clubs")} you already joined:{" "}

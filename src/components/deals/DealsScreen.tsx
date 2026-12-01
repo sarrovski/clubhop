@@ -1,20 +1,35 @@
 "use client";
 
-import { ChevronDown, MapPin, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  ChevronDown,
+  Clock,
+  Heart,
+  LayoutList,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { CASINOS, OFFER_TYPE_LABEL, TOWNS } from "@/lib/data";
-import { plural } from "@/lib/format";
-import type { OfferType } from "@/lib/types";
+import { plural, sumValues } from "@/lib/format";
 import { HERO_PHOTOS } from "@/lib/images";
+import type { OfferType } from "@/lib/types";
 import { useApp } from "../AppProvider";
 import { SampleNote } from "../SampleNote";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { OptionSheet, type Option } from "../ui/OptionSheet";
 import { Photo } from "../ui/Photo";
-import { Switch } from "../ui/Switch";
 import { CasinoCard } from "./CasinoCard";
 import { applyFilters, DEFAULT_FILTERS, hasActiveFilters, type DealFilters, type SortKey, type TypeFilter } from "./filters";
+import { HowItWorks } from "./HowItWorks";
+
+// The map bundle is only loaded when someone switches to the map view.
+const DealsMap = dynamic(() => import("./DealsMap").then((m) => m.DealsMap), { ssr: false });
 
 const TYPE_CHIPS: { value: TypeFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -27,23 +42,32 @@ const AREA_OPTIONS: Option<string>[] = [
 ];
 
 const SORT_OPTIONS: Option<SortKey>[] = [
-  { value: "nearest", label: "Nearest", hint: "Closest to downtown Reno first" },
+  { value: "nearest", label: "Nearest", hint: "Closest first" },
   { value: "value", label: "Best value", hint: "Biggest offers first" },
   { value: "verified", label: "Recently verified", hint: "Freshest checks first" },
 ];
 
+type View = "list" | "map";
+
 export function DealsScreen() {
-  const { joined, isJoined, openCasino } = useApp();
+  const {
+    joined, isJoined, openCasino, saved, origin, locationStatus, locateMe, resetLocation,
+  } = useApp();
   const [filters, setFilters] = useState<DealFilters>(DEFAULT_FILTERS);
   const [showJoined, setShowJoined] = useState(false);
+  const [view, setView] = useState<View>("list");
   const [sheet, setSheet] = useState<"area" | "sort" | null>(null);
 
   const update = (patch: Partial<DealFilters>) => setFilters((f) => ({ ...f, ...patch }));
 
-  const matching = useMemo(() => applyFilters(CASINOS, filters), [filters]);
-  const visible = showJoined ? matching : matching.filter((r) => !joined.has(r.casino.id));
+  const matching = useMemo(() => applyFilters(CASINOS, filters, origin, saved), [filters, origin, saved]);
+  const visible = useMemo(
+    () => (showJoined ? matching : matching.filter((r) => !joined.has(r.casino.id))),
+    [matching, showJoined, joined],
+  );
   const hiddenJoined = matching.length - visible.length;
-  const areaLabel = filters.town === "all" ? "Reno–Tahoe" : filters.town;
+  const freePlayShown = sumValues(visible.filter((r) => !joined.has(r.casino.id)).map((r) => r.casino)).freePlay;
+  const areaLabel = filters.town !== "all" ? filters.town : origin.isDevice ? "Near you" : "Reno–Tahoe";
 
   return (
     <div className="animate-fade-in">
@@ -54,10 +78,14 @@ export function DealsScreen() {
           <button
             type="button"
             onClick={() => setSheet("area")}
-            aria-label={`Area: ${areaLabel}. Change area`}
+            aria-label={`Area: ${areaLabel}. Change area or location`}
             className="glass inline-flex min-h-tap items-center gap-1.5 self-start rounded-full px-4 text-base font-semibold text-ink shadow-glass hover:bg-white"
           >
-            <MapPin aria-hidden="true" className="h-5 w-5" />
+            {origin.isDevice ? (
+              <LocateFixed aria-hidden="true" className="h-5 w-5" />
+            ) : (
+              <MapPin aria-hidden="true" className="h-5 w-5" />
+            )}
             {areaLabel}
             <ChevronDown aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -74,7 +102,7 @@ export function DealsScreen() {
         <div className="glass-strong flex gap-2 rounded-panel p-2 shadow-glass ring-1 ring-black/5 md:max-w-2xl">
           <div className="relative flex-1">
             <label htmlFor="deal-search" className="sr-only">
-              Search casinos
+              Search casinos or offers
             </label>
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-ink" />
             <input
@@ -82,7 +110,8 @@ export function DealsScreen() {
               type="search"
               inputMode="search"
               autoComplete="off"
-              placeholder="Search casinos"
+              enterKeyHint="search"
+              placeholder="Search casinos or offers"
               value={filters.query}
               onChange={(e) => update({ query: e.target.value })}
               className="h-tap w-full rounded-input bg-black/5 pr-12 pl-12 text-base text-ink placeholder:text-muted focus:bg-white focus:outline-2 focus:outline-ink [&::-webkit-search-cancel-button]:hidden"
@@ -110,45 +139,94 @@ export function DealsScreen() {
       </div>
 
       <div className="glass sticky top-0 z-20 mt-2 md:top-topbar md:mt-4">
-        <div role="group" aria-label="Reward type" className="page-x no-scrollbar flex gap-2 overflow-x-auto py-2">
+        <div role="group" aria-label="Filters" className="page-x no-scrollbar flex gap-2 overflow-x-auto py-2">
           {TYPE_CHIPS.map((chip) => (
             <Chip key={chip.value} selected={filters.type === chip.value} onClick={() => update({ type: chip.value })}>
               {chip.label}
             </Chip>
           ))}
+          <span aria-hidden="true" className="my-2 w-px shrink-0 bg-black/10" />
+          <Chip selected={filters.openNow} onClick={() => update({ openNow: !filters.openNow })}>
+            <Clock aria-hidden="true" className="h-4 w-4" />
+            Open now
+          </Chip>
+          <Chip selected={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
+            <Heart aria-hidden="true" className={`h-4 w-4 ${filters.savedOnly ? "fill-white" : ""}`} />
+            Saved{saved.size ? ` (${saved.size})` : ""}
+          </Chip>
         </div>
       </div>
 
-      <div className="page-x mt-2 flex min-h-tap items-center justify-between md:mt-4">
-        <p className="text-base font-semibold" aria-live="polite">
-          {plural(visible.length, "deal", "deals")}
+      <HowItWorks />
+
+      <div className="page-x mt-3 flex min-h-tap flex-wrap items-center justify-between gap-2 md:mt-5">
+        <p className="text-base" aria-live="polite">
+          <span className="font-semibold">{plural(visible.length, "deal", "deals")}</span>
+          {freePlayShown > 0 && (
+            <>
+              {" · "}
+              <span className="font-semibold text-money">up to ${freePlayShown} free play</span>
+            </>
+          )}
         </p>
-        {joined.size > 0 && (
-          <Switch id="show-joined" label="Show joined" checked={showJoined} onChange={setShowJoined} />
-        )}
+        <div role="group" aria-label="View" className="flex rounded-full bg-surface p-1">
+          {(
+            [
+              ["list", "List", LayoutList],
+              ["map", "Map", MapIcon],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-base font-medium transition-colors duration-150 ${
+                view === value ? "bg-ink text-white" : "text-ink hover:bg-black/5"
+              }`}
+            >
+              <Icon aria-hidden="true" className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {visible.length > 0 ? (
-        <ul className="page-x mt-1 grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+      {(hiddenJoined > 0 || showJoined) && joined.size > 0 && (
+        <p className="page-x text-base text-muted">
+          {showJoined
+            ? "Showing clubs you joined. "
+            : `${plural(hiddenJoined, "club", "clubs")} you joined ${hiddenJoined === 1 ? "is" : "are"} hidden. `}
+          <button
+            type="button"
+            onClick={() => setShowJoined((v) => !v)}
+            className="inline-flex min-h-tap items-center font-semibold text-ink underline underline-offset-4"
+          >
+            {showJoined ? "Hide them" : "Show them"}
+          </button>
+        </p>
+      )}
+
+      {visible.length === 0 ? (
+        <EmptyState
+          filtered={hasActiveFilters(filters)}
+          savedOnly={filters.savedOnly}
+          hiddenJoined={hiddenJoined}
+          onClear={() => setFilters((f) => ({ ...DEFAULT_FILTERS, sort: f.sort }))}
+          onShowJoined={() => setShowJoined(true)}
+        />
+      ) : view === "map" ? (
+        <div className="page-x mt-2">
+          <DealsMap rows={visible} origin={origin} isJoined={isJoined} onOpen={openCasino} />
+        </div>
+      ) : (
+        <ul className="page-x mt-2 grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
           {visible.map(({ casino, miles }) => (
             <li key={casino.id}>
               <CasinoCard casino={casino} miles={miles} joined={isJoined(casino.id)} onOpen={openCasino} />
             </li>
           ))}
         </ul>
-      ) : (
-        <EmptyState
-          filtered={hasActiveFilters(filters)}
-          hiddenJoined={hiddenJoined}
-          onClear={() => setFilters((f) => ({ ...DEFAULT_FILTERS, sort: f.sort }))}
-          onShowJoined={() => setShowJoined(true)}
-        />
-      )}
-
-      {!showJoined && hiddenJoined > 0 && visible.length > 0 && (
-        <p className="page-x mt-4 text-base text-muted">
-          {plural(hiddenJoined, "club", "clubs")} you joined {hiddenJoined === 1 ? "is" : "are"} hidden.
-        </p>
       )}
 
       <SampleNote className="mt-4 md:mt-10" />
@@ -157,10 +235,26 @@ export function DealsScreen() {
         open={sheet === "area"}
         onClose={() => setSheet(null)}
         title="Choose area"
-        description="Distances are measured from downtown Reno."
+        description={`Distances are measured from ${origin.isDevice ? "your location" : "downtown Reno"}.`}
         options={AREA_OPTIONS}
         value={filters.town}
         onChange={(town) => update({ town })}
+        header={
+          <div className="mb-3">
+            {origin.isDevice ? (
+              <Button variant="tinted" block onClick={resetLocation}>
+                <MapPin aria-hidden="true" className="h-5 w-5" />
+                Measure from downtown Reno instead
+              </Button>
+            ) : (
+              <Button variant="tinted" block onClick={locateMe} disabled={locationStatus === "locating"}>
+                <LocateFixed aria-hidden="true" className="h-5 w-5" />
+                {locationStatus === "locating" ? "Finding you…" : "Use my location"}
+              </Button>
+            )}
+            <p className="mt-2 text-sm text-muted">Your location stays on this device and is only used for distances.</p>
+          </div>
+        }
       />
       <OptionSheet
         open={sheet === "sort"}
@@ -176,29 +270,35 @@ export function DealsScreen() {
 
 interface EmptyStateProps {
   filtered: boolean;
+  savedOnly: boolean;
   hiddenJoined: number;
   onClear: () => void;
   onShowJoined: () => void;
 }
 
-function EmptyState({ filtered, hiddenJoined, onClear, onShowJoined }: EmptyStateProps) {
+function EmptyState({ filtered, savedOnly, hiddenJoined, onClear, onShowJoined }: EmptyStateProps) {
   const onlyJoined = hiddenJoined > 0;
+  const title = savedOnly
+    ? "No saved deals yet"
+    : onlyJoined && !filtered
+      ? "You’ve joined every club here"
+      : "No deals match";
+  const text = savedOnly
+    ? "Tap the heart on any deal to keep it here."
+    : onlyJoined && !filtered
+      ? "Sign-up offers work once per club. Try another area, or plan a trip to reach new clubs."
+      : onlyJoined
+        ? `${plural(hiddenJoined, "matching club is", "matching clubs are")} hidden because you joined.`
+        : "Try a different search, filter or area.";
+
   return (
     <div className="page-x mt-2">
       <div className="rounded-panel bg-surface px-5 py-8 text-center md:py-16">
-        <h2 className="text-title font-bold">
-          {onlyJoined && !filtered ? "You’ve joined every club here" : "No deals match"}
-        </h2>
-        <p className="mx-auto mt-2 max-w-72 text-base text-muted">
-          {onlyJoined && !filtered
-            ? "Sign-up offers work once per club. Try another area, or plan a trip to reach new clubs."
-            : onlyJoined
-              ? `${plural(hiddenJoined, "matching club is", "matching clubs are")} hidden because you joined.`
-              : "Try a different search, reward type or area."}
-        </p>
+        <h2 className="text-title font-bold">{title}</h2>
+        <p className="mx-auto mt-2 max-w-72 text-base text-muted">{text}</p>
         <div className="mt-5 flex flex-col items-center gap-2">
-          {filtered && <Button onClick={onClear}>Clear filters</Button>}
-          {onlyJoined && (
+          {filtered && <Button onClick={onClear}>{savedOnly ? "Show all deals" : "Clear filters"}</Button>}
+          {onlyJoined && !savedOnly && (
             <Button variant={filtered ? "plain" : "primary"} onClick={onShowJoined}>
               Show joined clubs
             </Button>

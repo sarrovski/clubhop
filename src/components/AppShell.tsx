@@ -3,6 +3,7 @@
 import { useApp } from "./AppProvider";
 import { AgeGate } from "./AgeGate";
 import { BottomNav } from "./BottomNav";
+import { OfflineBanner } from "./OfflineBanner";
 import { TopNav } from "./TopNav";
 import { CasinoSheet } from "./casino/CasinoSheet";
 
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ) : (
         <>
           <TopNav />
+          <OfflineBanner />
           <main className="pb-[calc(var(--spacing-nav-clear)+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
           <BottomNav />
           <CasinoSheet />

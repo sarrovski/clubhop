@@ -1,13 +1,18 @@
 "use client";
 
-import { ChevronRight, Clock, Flag, Info, Navigation } from "lucide-react";
+import { Cake, ChevronRight, Clock, Flag, Heart, Info, Navigation, Share2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { HOME_POINT } from "@/lib/data";
+import { birthdayNote } from "@/lib/birthday";
 import { formatMiles, formatVerified } from "@/lib/format";
 import { haversineMiles } from "@/lib/geo";
 import { appleDirectionsUrl, googleDirectionsUrl, isApplePlatform } from "@/lib/links";
+import { shareDeal } from "@/lib/share";
 import type { Casino } from "@/lib/types";
+import { useApp } from "../AppProvider";
+import { useToast } from "../Toaster";
 import { ClubHopExtra } from "./ClubHopExtra";
+import { DeskStatusLine } from "./DeskStatusLine";
 
 interface CasinoInfoProps {
   casino: Casino;
@@ -15,16 +20,28 @@ interface CasinoInfoProps {
   onReport: () => void;
 }
 
+const rowClass = "flex min-h-14 w-full items-center gap-3 text-left text-base font-medium hover:bg-black/5";
+
 export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
+  const { origin, isSaved, toggleSaved, birthMonth } = useApp();
+  const toast = useToast();
   const [apple, setApple] = useState(false);
   useEffect(() => setApple(isApplePlatform()), []);
-  const miles = haversineMiles(HOME_POINT.lat, HOME_POINT.lng, casino.lat, casino.lng);
+  const miles = haversineMiles(origin.lat, origin.lng, casino.lat, casino.lng);
+  const saved = isSaved(casino.id);
+  const birthday = casino.offerType === "birthday" && !joined ? birthdayNote(birthMonth) : null;
+
+  const onShare = async () => {
+    const result = await shareDeal(casino);
+    if (result === "copied") toast("Link copied. Paste it anywhere to share this deal.");
+    if (result === "failed") toast("Couldn’t share from this browser.");
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <p className="text-base text-muted">
-          {casino.town} · {formatMiles(miles)} from {HOME_POINT.label}
+          {casino.town} · {formatMiles(miles)} from {origin.isDevice ? "you" : "downtown Reno"}
         </p>
         {joined ? (
           <div className="mt-4 rounded-card bg-black/5 p-4">
@@ -38,6 +55,18 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
             <p className="mt-3 text-display font-bold text-money">{casino.offerLabel}</p>
             <p className="mt-2 text-base text-ink">{casino.description}</p>
             {casino.extra && <ClubHopExtra extra={casino.extra} className="mt-3" />}
+            {birthday && (
+              <p className={`mt-3 flex items-start gap-2 text-base ${birthday.isNow ? "font-semibold" : "text-muted"}`}>
+                <Cake aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+                {birthMonth === null ? (
+                  <Link href="/clubs" className="underline underline-offset-4">
+                    {birthday.label}
+                  </Link>
+                ) : (
+                  birthday.label
+                )}
+              </p>
+            )}
           </>
         )}
       </div>
@@ -62,7 +91,8 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
           <h3 id="desk-heading" className="text-base font-semibold">
             Players club desk
           </h3>
-          <p className="text-base text-muted">{casino.deskHours}</p>
+          <p className="text-base text-muted">{casino.deskHours} (Pacific time)</p>
+          <DeskStatusLine casino={casino} className="mt-1" />
         </div>
       </section>
 
@@ -79,7 +109,7 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
             href={apple ? appleDirectionsUrl(casino) : googleDirectionsUrl(casino)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-14 items-center gap-3 text-base font-medium hover:bg-black/5"
+            className={rowClass}
           >
             <Navigation aria-hidden="true" className="h-5 w-5 shrink-0" />
             <span className="flex-1">
@@ -93,11 +123,19 @@ export function CasinoInfo({ casino, joined, onReport }: CasinoInfoProps) {
           </a>
         </li>
         <li>
-          <button
-            type="button"
-            onClick={onReport}
-            className="flex min-h-14 w-full items-center gap-3 text-left text-base font-medium hover:bg-black/5"
-          >
+          <button type="button" onClick={() => toggleSaved(casino.id)} aria-pressed={saved} className={rowClass}>
+            <Heart aria-hidden="true" className={`h-5 w-5 shrink-0 ${saved ? "fill-ink" : ""}`} />
+            <span className="flex-1">{saved ? "Saved" : "Save deal"}</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" onClick={onShare} className={rowClass}>
+            <Share2 aria-hidden="true" className="h-5 w-5 shrink-0" />
+            <span className="flex-1">Share deal</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" onClick={onReport} className={rowClass}>
             <Flag aria-hidden="true" className="h-5 w-5 shrink-0" />
             <span className="flex-1">Report wrong deal</span>
             <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted" />

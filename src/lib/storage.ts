@@ -20,4 +20,9 @@ export const STORAGE_KEYS = {
   age: "clubhop.ageConfirmed",
   joined: "clubhop.joinedClubs",
   reports: "clubhop.reports",
+  saved: "clubhop.savedDeals",
+  birthMonth: "clubhop.birthMonth",
+  useLocation: "clubhop.useLocation",
+  trip: "clubhop.trip",
+  howItWorks: "clubhop.howItWorksDismissed",
 } as const;

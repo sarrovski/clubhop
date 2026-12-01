@@ -6,6 +6,7 @@ import { sumValues } from "@/lib/format";
 import { casinoPhoto, HERO_PHOTOS } from "@/lib/images";
 import { useApp } from "../AppProvider";
 import { SampleNote } from "../SampleNote";
+import { Preferences } from "./Preferences";
 import { Checkbox } from "../ui/Checkbox";
 import { Photo } from "../ui/Photo";
 
@@ -87,6 +88,8 @@ export function ClubsScreen() {
           );
         })}
       </ul>
+
+      <Preferences />
 
       <SampleNote className="mt-4 md:mt-10" />
     </div>

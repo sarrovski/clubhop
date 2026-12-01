@@ -13,8 +13,14 @@
     "foodCredit": 0,
     "freeDrinks": 1,
     "extra": "+ free drink at the Loom Bar",
-    "conditions": ["New members only", "Earn 10 points the same day to unlock", "Valid photo ID required"],
+    "conditions": [
+      "New members only",
+      "Earn 10 points the same day to unlock",
+      "Valid photo ID required"
+    ],
     "deskHours": "Open 24 hours",
+    "deskOpen": 0,
+    "deskClose": 24,
     "verifiedDaysAgo": 2
   },
   {
@@ -30,8 +36,14 @@
     "bonusPoints": 500,
     "foodCredit": 0,
     "freeDrinks": 0,
-    "conditions": ["Points post after 2 hours of rated play", "First visit only", "Valid photo ID required"],
+    "conditions": [
+      "Points post after 2 hours of rated play",
+      "First visit only",
+      "Valid photo ID required"
+    ],
     "deskHours": "8 am – 2 am daily",
+    "deskOpen": 8,
+    "deskClose": 26,
     "verifiedDaysAgo": 5
   },
   {
@@ -48,8 +60,14 @@
     "foodCredit": 15,
     "freeDrinks": 1,
     "extra": "+ free coffee or soda",
-    "conditions": ["Use on the day you join", "Not valid on alcohol", "Valid photo ID required"],
+    "conditions": [
+      "Use on the day you join",
+      "Not valid on alcohol",
+      "Valid photo ID required"
+    ],
     "deskHours": "7 am – 11 pm daily",
+    "deskOpen": 7,
+    "deskClose": 23,
     "verifiedDaysAgo": 1
   },
   {
@@ -66,8 +84,14 @@
     "foodCredit": 0,
     "freeDrinks": 0,
     "extra": "+ 200 bonus points",
-    "conditions": ["Free play expires 14 days after sign-up", "First visit only", "Valid photo ID required"],
+    "conditions": [
+      "Free play expires 14 days after sign-up",
+      "First visit only",
+      "Valid photo ID required"
+    ],
     "deskHours": "Open 24 hours",
+    "deskOpen": 0,
+    "deskClose": 24,
     "verifiedDaysAgo": 3
   },
   {
@@ -84,8 +108,14 @@
     "foodCredit": 0,
     "freeDrinks": 1,
     "extra": "+ free birthday drink",
-    "conditions": ["Claim during your birthday month", "Join at least 7 days before you claim", "Valid photo ID required"],
+    "conditions": [
+      "Claim during your birthday month",
+      "Join at least 7 days before you claim",
+      "Valid photo ID required"
+    ],
     "deskHours": "9 am – midnight daily",
+    "deskOpen": 9,
+    "deskClose": 24,
     "verifiedDaysAgo": 8
   },
   {
@@ -102,8 +132,14 @@
     "foodCredit": 0,
     "freeDrinks": 1,
     "extra": "+ free drink",
-    "conditions": ["First visit only", "Play through once before cashing out", "Valid photo ID required"],
+    "conditions": [
+      "First visit only",
+      "Play through once before cashing out",
+      "Valid photo ID required"
+    ],
     "deskHours": "8 am – midnight daily",
+    "deskOpen": 8,
+    "deskClose": 24,
     "verifiedDaysAgo": 4
   },
   {
@@ -120,8 +156,14 @@
     "foodCredit": 5,
     "freeDrinks": 0,
     "extra": "+ $5 café credit",
-    "conditions": ["Points post within 24 hours", "First visit only", "Valid photo ID required"],
+    "conditions": [
+      "Points post within 24 hours",
+      "First visit only",
+      "Valid photo ID required"
+    ],
     "deskHours": "9 am – 9 pm daily",
+    "deskOpen": 9,
+    "deskClose": 21,
     "verifiedDaysAgo": 12
   },
   {
@@ -137,8 +179,14 @@
     "bonusPoints": 0,
     "foodCredit": 0,
     "freeDrinks": 0,
-    "conditions": ["Swipe at a kiosk the day you join", "First visit only", "Valid photo ID required"],
+    "conditions": [
+      "Swipe at a kiosk the day you join",
+      "First visit only",
+      "Valid photo ID required"
+    ],
     "deskHours": "Open 24 hours",
+    "deskOpen": 0,
+    "deskClose": 24,
     "verifiedDaysAgo": 2
   },
   {
@@ -155,8 +203,14 @@
     "foodCredit": 20,
     "freeDrinks": 1,
     "extra": "+ free drink",
-    "conditions": ["Use within 7 days of joining", "Not valid with other offers", "Valid photo ID required"],
+    "conditions": [
+      "Use within 7 days of joining",
+      "Not valid with other offers",
+      "Valid photo ID required"
+    ],
     "deskHours": "8 am – 1 am daily",
+    "deskOpen": 8,
+    "deskClose": 25,
     "verifiedDaysAgo": 6
   },
   {
@@ -173,8 +227,14 @@
     "foodCredit": 0,
     "freeDrinks": 0,
     "extra": "+ 100 bonus points",
-    "conditions": ["First visit only", "Earn 5 points the same day to unlock", "Valid photo ID required"],
+    "conditions": [
+      "First visit only",
+      "Earn 5 points the same day to unlock",
+      "Valid photo ID required"
+    ],
     "deskHours": "10 am – 10 pm daily",
+    "deskOpen": 10,
+    "deskClose": 22,
     "verifiedDaysAgo": 15
   }
 ]

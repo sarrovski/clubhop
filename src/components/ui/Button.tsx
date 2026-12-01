@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "tinted" | "plain";
+type Variant = "primary" | "secondary" | "tinted" | "outline" | "plain";
 
 const base =
   "inline-flex min-h-tap items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed";
@@ -10,6 +10,8 @@ const variants: Record<Variant, string> = {
   secondary: "bg-surface text-ink hover:bg-surface-strong active:bg-surface-strong",
   /** Translucent gray for use on glass surfaces. */
   tinted: "bg-black/5 text-ink hover:bg-black/10 active:bg-black/10",
+  /** White with a hairline, for use on gray surfaces. */
+  outline: "bg-white text-ink ring-1 ring-black/15 hover:bg-surface-strong active:bg-surface-strong",
   plain: "bg-transparent text-ink underline underline-offset-4 hover:bg-surface",
 };
 

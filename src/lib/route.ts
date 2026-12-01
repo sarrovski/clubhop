@@ -33,7 +33,8 @@ function straightLine(from: Place, to: Place): RouteResult {
 
 /** Fetches a driving route from the public OSRM demo server, falling back to a straight line. */
 export async function fetchRoute(from: Place, to: Place, signal?: AbortSignal): Promise<RouteResult> {
-  const key = `${from.id}->${to.id}`;
+  // Key by coordinates: "Current location" changes while keeping the same id.
+  const key = `${from.lat},${from.lng}->${to.lat},${to.lng}`;
   const cached = cache.get(key);
   if (cached) return cached;
 

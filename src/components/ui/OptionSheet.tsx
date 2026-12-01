@@ -18,6 +18,8 @@ interface OptionSheetProps<T extends string> {
   options: Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Extra content above the options (e.g. a "Use my location" button). */
+  header?: React.ReactNode;
 }
 
 /** Bottom sheet with a single-choice radio list. Selecting applies immediately; "Done" closes. */
@@ -29,10 +31,12 @@ export function OptionSheet<T extends string>({
   options,
   value,
   onChange,
+  header,
 }: OptionSheetProps<T>) {
   const name = useId();
   return (
     <BottomSheet open={open} onClose={onClose} title={title} footer={<Button block onClick={onClose}>Done</Button>}>
+      {header}
       <fieldset>
         <legend className="sr-only">{title}</legend>
         {description && <p className="mb-2 text-base text-muted">{description}</p>}

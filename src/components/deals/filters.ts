@@ -1,6 +1,6 @@
-import { HOME_POINT } from "@/lib/data";
 import { haversineMiles } from "@/lib/geo";
-import type { Casino, OfferType } from "@/lib/types";
+import { deskStatus } from "@/lib/hours";
+import type { Casino, OfferType, Origin } from "@/lib/types";
 
 export type TypeFilter = "all" | OfferType;
 export type SortKey = "nearest" | "value" | "verified";
@@ -10,9 +10,18 @@ export interface DealFilters {
   type: TypeFilter;
   town: string; // "all" or a town name
   sort: SortKey;
+  savedOnly: boolean;
+  openNow: boolean;
 }
 
-export const DEFAULT_FILTERS: DealFilters = { query: "", type: "all", town: "all", sort: "nearest" };
+export const DEFAULT_FILTERS: DealFilters = {
+  query: "",
+  type: "all",
+  town: "all",
+  sort: "nearest",
+  savedOnly: false,
+  openNow: false,
+};
 
 export interface DealRow {
   casino: Casino;
@@ -24,13 +33,28 @@ function valueScore(c: Casino): number {
   return c.freePlayValue + c.foodCredit + c.freeDrinks * 5 + c.bonusPoints / 50;
 }
 
-export function applyFilters(casinos: Casino[], f: DealFilters): DealRow[] {
+/** Search covers names, towns and what the offer is ("drink", "buffet", "points"). */
+function matchesQuery(c: Casino, q: string): boolean {
+  if (!q) return true;
+  const haystack = [c.name, c.town, c.offerLabel, c.extra ?? "", c.description].join(" ").toLowerCase();
+  return q.split(/\s+/).every((word) => haystack.includes(word));
+}
+
+export function applyFilters(
+  casinos: Casino[],
+  f: DealFilters,
+  origin: Origin,
+  saved: ReadonlySet<string>,
+  now: Date = new Date(),
+): DealRow[] {
   const q = f.query.trim().toLowerCase();
   const rows = casinos
     .filter((c) => f.type === "all" || c.offerType === f.type)
     .filter((c) => f.town === "all" || c.town === f.town)
-    .filter((c) => !q || c.name.toLowerCase().includes(q) || c.town.toLowerCase().includes(q))
-    .map((casino) => ({ casino, miles: haversineMiles(HOME_POINT.lat, HOME_POINT.lng, casino.lat, casino.lng) }));
+    .filter((c) => !f.savedOnly || saved.has(c.id))
+    .filter((c) => !f.openNow || deskStatus(c, now).open)
+    .filter((c) => matchesQuery(c, q))
+    .map((casino) => ({ casino, miles: haversineMiles(origin.lat, origin.lng, casino.lat, casino.lng) }));
 
   const sorters: Record<SortKey, (a: DealRow, b: DealRow) => number> = {
     nearest: (a, b) => a.miles - b.miles,
@@ -41,5 +65,5 @@ export function applyFilters(casinos: Casino[], f: DealFilters): DealRow[] {
 }
 
 export function hasActiveFilters(f: DealFilters): boolean {
-  return f.query.trim() !== "" || f.type !== "all" || f.town !== "all";
+  return f.query.trim() !== "" || f.type !== "all" || f.town !== "all" || f.savedOnly || f.openNow;
 }

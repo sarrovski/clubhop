@@ -17,7 +17,8 @@ export function isApplePlatform(): boolean {
 export function googleTripUrl(from: Place, to: Place, stops: Pick<Casino, "lat" | "lng">[]): string {
   const params = new URLSearchParams({
     api: "1",
-    origin: from.label,
+    // "Current location" means nothing to Google Maps; send coordinates for it.
+    origin: from.id === "current" ? `${from.lat},${from.lng}` : from.label,
     destination: to.label,
     travelmode: "driving",
   });

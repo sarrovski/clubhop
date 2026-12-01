@@ -1,16 +1,17 @@
 "use client";
 
 import { ArrowUpDown, ChevronDown } from "lucide-react";
-import { PLACES } from "@/lib/data";
+import type { Place } from "@/lib/types";
 
 interface PlaceFieldsProps {
+  places: Place[];
   fromId: string;
   toId: string;
   onChange: (fromId: string, toId: string) => void;
 }
 
 /** From / To pickers over fixed places (no geocoding in the prototype). */
-export function PlaceFields({ fromId, toId, onChange }: PlaceFieldsProps) {
+export function PlaceFields({ places, fromId, toId, onChange }: PlaceFieldsProps) {
   // Picking the same place for both ends swaps them instead of producing an empty trip.
   const setFrom = (id: string) => onChange(id, id === toId ? fromId : toId);
   const setTo = (id: string) => onChange(id === fromId ? toId : fromId, id);
@@ -18,8 +19,8 @@ export function PlaceFields({ fromId, toId, onChange }: PlaceFieldsProps) {
   return (
     <div className="flex items-center gap-2">
       <div className="flex flex-1 flex-col gap-2">
-        <PlaceSelect id="trip-from" label="From" value={fromId} onChange={setFrom} marker="start" />
-        <PlaceSelect id="trip-to" label="To" value={toId} onChange={setTo} marker="end" />
+        <PlaceSelect id="trip-from" label="From" places={places} value={fromId} onChange={setFrom} marker="start" />
+        <PlaceSelect id="trip-to" label="To" places={places} value={toId} onChange={setTo} marker="end" />
       </div>
       <button
         type="button"
@@ -36,12 +37,13 @@ export function PlaceFields({ fromId, toId, onChange }: PlaceFieldsProps) {
 interface PlaceSelectProps {
   id: string;
   label: string;
+  places: Place[];
   value: string;
   onChange: (id: string) => void;
   marker: "start" | "end";
 }
 
-function PlaceSelect({ id, label, value, onChange, marker }: PlaceSelectProps) {
+function PlaceSelect({ id, label, places, value, onChange, marker }: PlaceSelectProps) {
   return (
     <div className="relative flex h-tap items-center rounded-input bg-black/5 focus-within:bg-white focus-within:outline-2 focus-within:outline-ink">
       <span
@@ -57,7 +59,7 @@ function PlaceSelect({ id, label, value, onChange, marker }: PlaceSelectProps) {
         onChange={(e) => onChange(e.target.value)}
         className="h-full min-w-0 flex-1 appearance-none bg-transparent pr-10 pl-2 text-base font-medium text-ink outline-none"
       >
-        {PLACES.map((p) => (
+        {places.map((p) => (
           <option key={p.id} value={p.id}>
             {p.label}
           </option>
