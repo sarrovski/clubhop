@@ -3,6 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { clusterOnScreen, rangeLabel, zoomToCluster } from "@/lib/cluster";
 import { boundsOf } from "@/lib/geo";
 import type { RouteResult } from "@/lib/route";
 import type { LngLat, Place } from "@/lib/types";
@@ -37,6 +38,8 @@ export function TripMap({ route, from, to, stops, others, onSelect, topInset, bo
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const [status, setStatus] = useState<Status>("loading");
+  /** Bumped after every zoom, so overlapping stops are re-clustered for the new scale. */
+  const [zoomTick, setZoomTick] = useState(0);
 
   // Create the map once.
   useEffect(() => {
@@ -67,6 +70,7 @@ export function TripMap({ route, from, to, stops, others, onSelect, topInset, bo
           if (!cancelled && !map.loaded()) setStatus((s) => (s === "loading" ? "error" : s));
         }, LOAD_TIMEOUT_MS);
 
+        map.on("zoomend", () => !cancelled && setZoomTick((t) => t + 1));
         map.on("load", () => {
           if (cancelled) return;
           map.addSource("route", { type: "geojson", data: emptyLine() });
@@ -122,13 +126,22 @@ export function TripMap({ route, from, to, stops, others, onSelect, topInset, bo
     for (const s of others) markers.push(add(dotEl(), [s.casino.lng, s.casino.lat]));
     markers.push(add(endpointEl("start"), [from.lng, from.lat]));
     markers.push(add(endpointEl("end"), [to.lng, to.lat]));
-    // Later stops first so stop 1 renders on top where pins overlap.
-    [...stops].reverse().forEach((s) => {
-      const n = stops.indexOf(s) + 1;
-      markers.push(add(stopEl(n, s.casino.name, () => onSelectRef.current(s.casino.id)), [s.casino.lng, s.casino.lat]));
-    });
+    // Stops whose pins would overlap at this zoom share one pin ("1–3"); tapping it zooms in.
+    const numbered = stops.map((s, i) => ({ stop: s, n: i + 1 }));
+    const clusters = clusterOnScreen(map, numbered, ({ stop }) => [stop.casino.lng, stop.casino.lat], { w: 30, h: 30 });
+    for (const c of [...clusters].reverse()) {
+      if (c.items.length === 1) {
+        const { stop, n } = c.items[0];
+        markers.push(add(stopEl(n, stop.casino.name, () => onSelectRef.current(stop.casino.id)), c.lngLat));
+      } else {
+        const label = rangeLabel(c.items.map((i) => i.n));
+        const names = c.items.map((i) => `${i.n}. ${i.stop.casino.name}`).join(", ");
+        const points = c.items.map((i) => [i.stop.casino.lng, i.stop.casino.lat] as LngLat);
+        markers.push(add(stopClusterEl(label, `Stops ${names}. Zoom in to see them`, () => zoomToCluster(map, points)), c.lngLat));
+      }
+    }
     markersRef.current = markers;
-  }, [stops, others, from, to, status]);
+  }, [stops, others, from, to, status, zoomTick]);
 
   // Frame the route between the header and the sheet. Refit when the route changes, or when the
   // panels settle to a noticeably different size (not on every small resize).
@@ -210,6 +223,19 @@ function stopEl(n: number, name: string, onClick: () => void): HTMLElement {
   btn.setAttribute("aria-label", `Stop ${n}: ${name}`);
   btn.className = "flex h-11 w-11 items-center justify-center";
   btn.innerHTML = `<span aria-hidden="true" class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-bold text-white shadow-pin">${n}</span>`;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return btn;
+}
+
+function stopClusterEl(label: string, ariaLabel: string, onClick: () => void): HTMLElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("aria-label", ariaLabel);
+  btn.className = "flex min-h-11 min-w-11 items-center justify-center";
+  btn.innerHTML = `<span aria-hidden="true" class="flex h-9 items-center justify-center whitespace-nowrap rounded-full border-2 border-white bg-ink px-3 text-sm font-bold text-white shadow-pin outline outline-2 outline-offset-2 outline-ink/30">${label}</span>`;
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     onClick();
