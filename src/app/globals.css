@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #000000;
+  --color-ink-hover: #333333;
+  --color-muted: #5e5e5e;
+  --color-surface: #f6f6f6;
+  --color-surface-strong: #eeeeee;
+  --color-line: #e2e2e2;
+  --color-control: #757575; /* 4.6:1 on white — borders of controls */
+  --color-money: #047a40; /* value only */
+  --color-scrim: rgb(0 0 0 / 0.4);
+  --color-transparent: transparent;
+
+  /* Type */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-display--letter-spacing: -0.02em;
+  --text-headline: 28px;
+  --text-headline--line-height: 34px;
+  --text-headline--letter-spacing: -0.02em;
+  --text-title: 24px;
+  --text-title--line-height: 30px;
+  --text-title--letter-spacing: -0.01em;
+  --text-amount: 28px;
+  --text-amount--line-height: 32px;
+  --text-amount--letter-spacing: -0.02em;
+
+  /* Spacing */
+  --spacing-gutter: 16px;
+  --spacing-tap: 48px;
+  --spacing-nav: 64px;
+  --spacing-app: 430px;
+
+  /* Radius */
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+
+  /* Shadow: bottom sheet only */
+  --shadow-sheet: 0 -6px 24px rgb(0 0 0 / 0.08);
+
+  /* Motion */
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade-in: fade-in 180ms var(--ease-snappy);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-white text-ink font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button, [role="button"], a, label, select, summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Range slider: black thumb, black fill, light track */
+  .range {
+    --fill: 50%;
+    appearance: none;
+    width: 100%;
+    height: var(--spacing-tap);
+    background: transparent;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-control) var(--fill));
+  }
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-control);
+  }
+  .range::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-ink);
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -12px;
+    border-radius: 999px;
+    background: var(--color-ink);
+    border: 3px solid var(--color-white);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+  .range::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--color-ink);
+    border: 3px solid var(--color-white);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+  .range:focus-visible {
+    outline: none;
+  }
+  .range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 1px var(--color-ink), 0 0 0 5px var(--color-white), 0 0 0 7px var(--color-ink);
+  }
+  .range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 1px var(--color-ink), 0 0 0 5px var(--color-white), 0 0 0 7px var(--color-ink);
+  }
+
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* MapLibre tweaks to match the app */
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.maplibregl-ctrl-group {
+  border-radius: var(--radius-input) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--color-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}

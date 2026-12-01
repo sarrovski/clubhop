@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { getCasino } from "@/lib/data";
+import type { Casino } from "@/lib/types";
+import { useApp } from "../AppProvider";
+import { BottomSheet } from "../ui/BottomSheet";
+import { Button } from "../ui/Button";
+import { CasinoInfo } from "./CasinoInfo";
+import { CodeView } from "./CodeView";
+import { ReportForm, REPORT_FORM_ID } from "./ReportForm";
+
+type View = "info" | "code" | "report" | "reported";
+
+const TITLES: Record<Exclude<View, "info">, string> = {
+  code: "Your sign-up code",
+  report: "Report wrong deal",
+  reported: "Thanks for the heads-up",
+};
+
+/** One shared detail sheet, opened from any tab via useApp().openCasino(id). */
+export function CasinoSheet() {
+  const { openCasinoId, closeCasino, isJoined, setJoined } = useApp();
+  const [view, setView] = useState<View>("info");
+  // Keep the last casino around while the sheet animates out.
+  const [casino, setCasino] = useState<Casino | undefined>(undefined);
+
+  useEffect(() => {
+    if (openCasinoId) {
+      setCasino(getCasino(openCasinoId));
+      setView("info");
+    }
+  }, [openCasinoId]);
+
+  if (!casino) return null;
+  const joined = isJoined(casino.id);
+
+  const footer: Record<View, React.ReactNode> = {
+    info: joined ? (
+      <Button block variant="secondary" onClick={() => setJoined(casino.id, false)}>
+        I haven’t joined this club
+      </Button>
+    ) : (
+      <Button block onClick={() => setView("code")}>
+        Get my code
+      </Button>
+    ),
+    code: (
+      <Button block onClick={closeCasino}>
+        Done
+      </Button>
+    ),
+    report: (
+      <Button block type="submit" form={REPORT_FORM_ID}>
+        Send report
+      </Button>
+    ),
+    reported: (
+      <Button block onClick={() => setView("info")}>
+        Back to deal
+      </Button>
+    ),
+  };
+
+  return (
+    <BottomSheet
+      open={Boolean(openCasinoId)}
+      onClose={closeCasino}
+      title={view === "info" ? casino.name : TITLES[view]}
+      footer={footer[view]}
+    >
+      {view === "info" && <CasinoInfo casino={casino} joined={joined} onReport={() => setView("report")} />}
+      {view === "code" && (
+        <CodeView
+          casino={casino}
+          joined={joined}
+          onMarkJoined={() => setJoined(casino.id, true)}
+          onBack={() => setView("info")}
+        />
+      )}
+      {view === "report" && (
+        <ReportForm
+          casino={casino}
+          onSubmitted={() => setView("reported")}
+          onBack={() => setView("info")}
+        />
+      )}
+      {view === "reported" && (
+        <p className="pt-2 text-base text-muted">
+          We saved your report about {casino.name} on this device. In the full app, our team re-checks reported deals
+          within 48 hours and updates the “verified” date.
+        </p>
+      )}
+    </BottomSheet>
+  );
+}

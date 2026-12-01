@@ -1,0 +1,208 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import { boundsOf } from "@/lib/geo";
+import type { RouteResult } from "@/lib/route";
+import type { LngLat, Place } from "@/lib/types";
+import type { Stop } from "./plan";
+
+const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const LOAD_TIMEOUT_MS = 15000;
+const INK = "#000000";
+
+type MapLib = typeof import("maplibre-gl");
+type Status = "loading" | "ready" | "error";
+
+interface TripMapProps {
+  route: RouteResult | null;
+  from: Place;
+  to: Place;
+  stops: Stop[];
+  others: Stop[];
+  onSelect: (id: string) => void;
+  /** Height covered by the bottom sheet, so the route is framed above it. */
+  bottomInset: number;
+}
+
+export function TripMap({ route, from, to, stops, others, onSelect, bottomInset }: TripMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MlMap | null>(null);
+  const libRef = useRef<MapLib | null>(null);
+  const markersRef = useRef<Marker[]>([]);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  const insetRef = useRef(bottomInset);
+  insetRef.current = bottomInset;
+  const [status, setStatus] = useState<Status>("loading");
+
+  // Create the map once.
+  useEffect(() => {
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    (async () => {
+      try {
+        const lib = (await import("maplibre-gl")) as unknown as MapLib & { default?: MapLib };
+        const ml = (lib.default ?? lib) as MapLib;
+        if (cancelled || !containerRef.current) return;
+        libRef.current = ml;
+        const map = new ml.Map({
+          container: containerRef.current,
+          style: STYLE_URL,
+          center: [-119.85, 39.25],
+          zoom: 8,
+          attributionControl: { compact: true },
+          dragRotate: false,
+          pitchWithRotate: false,
+          cooperativeGestures: false,
+        });
+        map.touchZoomRotate.disableRotation();
+        map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
+        mapRef.current = map;
+
+        timeout = setTimeout(() => {
+          if (!cancelled && !map.loaded()) setStatus((s) => (s === "loading" ? "error" : s));
+        }, LOAD_TIMEOUT_MS);
+
+        map.on("load", () => {
+          if (cancelled) return;
+          map.addSource("route", { type: "geojson", data: emptyLine() });
+          map.addLayer({
+            id: "route-casing",
+            type: "line",
+            source: "route",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": "#ffffff", "line-width": 9 },
+          });
+          map.addLayer({
+            id: "route-line",
+            type: "line",
+            source: "route",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": INK, "line-width": 5 },
+          });
+          setStatus("ready");
+        });
+      } catch {
+        if (!cancelled) setStatus("error");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
+      mapRef.current?.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Route line.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (status !== "ready" || !map) return;
+    const source = map.getSource("route") as GeoJSONSource | undefined;
+    source?.setData(route ? lineOf(route.coordinates) : emptyLine());
+    map.setPaintProperty("route-line", "line-dasharray", route?.source === "straight" ? [1.5, 1.5] : [1, 0]);
+  }, [route, status]);
+
+  // Markers.
+  useEffect(() => {
+    const map = mapRef.current;
+    const ml = libRef.current;
+    if (status !== "ready" || !map || !ml) return;
+    markersRef.current.forEach((m) => m.remove());
+    const add = (el: HTMLElement, lngLat: LngLat) => new ml.Marker({ element: el }).setLngLat(lngLat).addTo(map);
+
+    const markers: Marker[] = [];
+    for (const s of others) markers.push(add(dotEl(), [s.casino.lng, s.casino.lat]));
+    markers.push(add(endpointEl("start"), [from.lng, from.lat]));
+    markers.push(add(endpointEl("end"), [to.lng, to.lat]));
+    // Later stops first so stop 1 renders on top where pins overlap.
+    [...stops].reverse().forEach((s) => {
+      const n = stops.indexOf(s) + 1;
+      markers.push(add(stopEl(n, s.casino.name, () => onSelectRef.current(s.casino.id)), [s.casino.lng, s.casino.lat]));
+    });
+    markersRef.current = markers;
+  }, [stops, others, from, to, status]);
+
+  // Frame the route above the sheet whenever the route changes (not on every slider move).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (status !== "ready" || !map || !route) return;
+    const maxBottom = Math.max(0, map.getContainer().clientHeight - 120);
+    map.fitBounds(boundsOf(route.coordinates), {
+      padding: { top: 40, left: 40, right: 64, bottom: Math.min(insetRef.current + 32, maxBottom) },
+      duration: 500,
+      maxZoom: 13,
+    });
+  }, [route, status]);
+
+  return (
+    <div className="absolute inset-0 bg-surface">
+      <div
+        ref={containerRef}
+        // MapLibre's CSS forces position: relative on the container, so size it explicitly.
+        className="h-full w-full"
+        role="region"
+        aria-label={`Map of the route from ${from.label} to ${to.label}`}
+      />
+      {status === "loading" && (
+        <div className="absolute inset-0 flex items-start justify-center bg-surface pt-16" role="status">
+          <span className="flex items-center gap-3 rounded-full bg-white px-4 py-3 text-base font-medium">
+            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-ink" />
+            Loading map…
+          </span>
+        </div>
+      )}
+      {status === "error" && (
+        <div className="absolute inset-0 flex items-start justify-center bg-surface px-8 pt-16 text-center" role="status">
+          <p className="text-base text-muted">
+            The map couldn’t load on this connection. Your stops are still listed below.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function emptyLine(): GeoJSON.Feature<GeoJSON.LineString> {
+  return lineOf([]);
+}
+
+function lineOf(coordinates: LngLat[]): GeoJSON.Feature<GeoJSON.LineString> {
+  return { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } };
+}
+
+function stopEl(n: number, name: string, onClick: () => void): HTMLElement {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("aria-label", `Stop ${n}: ${name}`);
+  btn.className = "flex h-11 w-11 items-center justify-center";
+  btn.innerHTML = `<span aria-hidden="true" class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-ink text-sm font-bold text-white">${n}</span>`;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return btn;
+}
+
+function dotEl(): HTMLElement {
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  el.className = "h-3 w-3 rounded-full border-2 border-white bg-control";
+  return el;
+}
+
+function endpointEl(kind: "start" | "end"): HTMLElement {
+  const el = document.createElement("div");
+  el.setAttribute("aria-hidden", "true");
+  el.className =
+    kind === "start"
+      ? "h-4 w-4 rounded-full border-4 border-ink bg-white"
+      : "h-4 w-4 border-2 border-white bg-ink outline outline-1 outline-ink";
+  return el;
+}

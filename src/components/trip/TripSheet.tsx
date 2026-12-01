@@ -1,0 +1,143 @@
+"use client";
+
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { forwardRef } from "react";
+import { describeTotals, formatDuration, formatMiles, plural, sumValues } from "@/lib/format";
+import { googleTripUrl } from "@/lib/links";
+import type { RouteResult } from "@/lib/route";
+import type { Place } from "@/lib/types";
+import { ButtonLink } from "../ui/Button";
+import { DetourSlider } from "./DetourSlider";
+import type { TripPlan } from "./plan";
+import { StopList } from "./StopList";
+
+interface TripSheetProps {
+  plan: TripPlan | null;
+  route: RouteResult | null;
+  loading: boolean;
+  from: Place;
+  to: Place;
+  detour: number;
+  onDetourChange: (miles: number) => void;
+  expanded: boolean;
+  onToggle: () => void;
+  onOpenCasino: (id: string) => void;
+}
+
+/** Persistent (non-modal) bottom sheet over the map. */
+export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSheet(
+  { plan, route, loading, from, to, detour, onDetourChange, expanded, onToggle, onOpenCasino },
+  ref,
+) {
+  const stops = plan?.stops ?? [];
+  const totals = describeTotals(sumValues(stops.map((s) => s.casino)));
+  const ready = !loading && plan && route;
+
+  return (
+    <section
+      ref={ref}
+      aria-labelledby="trip-sheet-title"
+      className="absolute inset-x-0 bottom-0 z-10 flex max-h-full flex-col rounded-t-sheet bg-white shadow-sheet"
+    >
+      {/* Grab handle: mouse/touch convenience; keyboard users use the List button. */}
+      <div aria-hidden="true" onClick={onToggle} className="flex h-6 w-full shrink-0 cursor-pointer items-center justify-center">
+        <span className="h-1 w-10 rounded-full bg-line" />
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter">
+        {ready ? (
+          <div aria-live="polite">
+            <div className="flex items-start justify-between gap-2">
+              <h2 id="trip-sheet-title" className="text-title font-bold">
+                {stops.length ? `${plural(stops.length, "stop", "stops")} on your route` : "No stops on your route"}
+              </h2>
+              {stops.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onToggle}
+                  aria-expanded={expanded}
+                  aria-controls="trip-stop-list"
+                  className="-mt-2 -mr-2 inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-base font-semibold hover:bg-surface"
+                >
+                  {expanded ? "Hide" : "List"}
+                  {expanded ? (
+                    <ChevronDown aria-hidden="true" className="h-5 w-5" />
+                  ) : (
+                    <ChevronUp aria-hidden="true" className="h-5 w-5" />
+                  )}
+                  <span className="sr-only"> stops in order</span>
+                </button>
+              )}
+            </div>
+            <p className="mt-0.5 text-sm text-muted">
+              {formatMiles(route.miles)}
+              {route.minutes !== null ? ` · ${formatDuration(route.minutes)} without stops` : " straight line"}
+            </p>
+            {totals.length > 0 ? (
+              <p className="mt-2 text-lg leading-6 font-semibold text-money">Up to {totals.join(" · ")}</p>
+            ) : (
+              <p className="mt-2 text-base text-muted">Raise the max detour to find deals near this route.</p>
+            )}
+          </div>
+        ) : (
+          <div role="status" aria-label="Finding your route">
+            <h2 id="trip-sheet-title" className="sr-only">
+              Finding your route
+            </h2>
+            <div className="h-7 w-56 animate-pulse rounded-md bg-surface-strong" />
+            <div className="mt-2 h-4 w-32 animate-pulse rounded-md bg-surface-strong" />
+            <div className="mt-3 h-6 w-72 max-w-full animate-pulse rounded-md bg-surface-strong" />
+          </div>
+        )}
+
+        <div className="mt-3">
+          <DetourSlider value={detour} onChange={onDetourChange} />
+        </div>
+
+        {ready && plan.widen && (
+          <button
+            type="button"
+            onClick={() => onDetourChange(plan.widen!.miles)}
+            className="-mx-2 flex min-h-tap items-center rounded-input px-2 text-left text-base font-medium text-ink underline underline-offset-4 hover:bg-surface"
+          >
+            Allow {plan.widen.miles} mi detour to add {plural(plan.widen.added, "more stop", "more stops")}
+          </button>
+        )}
+
+        {route?.source === "straight" && (
+          <p className="mt-2 text-sm text-muted">
+            Live directions are unavailable, so this is a straight line and detours are approximate.
+          </p>
+        )}
+
+        <div id="trip-stop-list" hidden={!expanded} className="pb-2">
+          {ready && stops.length > 0 && <StopList stops={stops} onOpen={onOpenCasino} />}
+          {ready && plan.skippedJoined.length > 0 && (
+            <p className="py-3 text-sm text-muted">
+              Skipping {plural(plan.skippedJoined.length, "club", "clubs")} you already joined:{" "}
+              {plan.skippedJoined.map((s) => s.casino.name).join(", ")}.
+            </p>
+          )}
+          {stops.length > 9 && (
+            <p className="py-2 text-sm text-muted">Google Maps opens with the first 9 stops.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="shrink-0 px-gutter pt-2 pb-3">
+        <ButtonLink
+          block
+          external
+          href={googleTripUrl(from, to, stops.map((s) => s.casino))}
+          aria-disabled={!ready}
+          onClick={(e) => {
+            if (!ready) e.preventDefault();
+          }}
+          className={ready ? "" : "opacity-40"}
+        >
+          Start trip
+        </ButtonLink>
+      </div>
+    </section>
+  );
+});

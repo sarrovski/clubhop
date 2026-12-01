@@ -1,0 +1,8 @@
+[
+  { "id": "reno", "label": "Reno, NV", "lat": 39.5296, "lng": -119.8138 },
+  { "id": "sparks", "label": "Sparks, NV", "lat": 39.5349, "lng": -119.7527 },
+  { "id": "carson-city", "label": "Carson City, NV", "lat": 39.1638, "lng": -119.7674 },
+  { "id": "gardnerville", "label": "Gardnerville, NV", "lat": 38.9413, "lng": -119.7496 },
+  { "id": "south-lake-tahoe", "label": "South Lake Tahoe, CA", "lat": 38.9399, "lng": -119.9772 },
+  { "id": "fallon", "label": "Fallon, NV", "lat": 39.4735, "lng": -118.7774 }
+]
