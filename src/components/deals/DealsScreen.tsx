@@ -48,7 +48,7 @@ export function DealsScreen() {
   return (
     <div className="animate-fade-in">
       <header className="relative h-64 overflow-hidden bg-ink md:h-[380px]">
-        <Photo src={HERO_PHOTOS.tahoe} preload sizes="100vw" />
+        <Photo src={HERO_PHOTOS.tahoe} preload sizes="100vw" className="object-[50%_12%]" />
         <div aria-hidden="true" className="scrim-hero absolute inset-0" />
         <div className="page-x relative flex h-full flex-col pt-4 pb-12 md:pt-8 md:pb-20">
           <button
