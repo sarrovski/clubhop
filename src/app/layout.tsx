@@ -6,8 +6,8 @@ import { AppShell } from "@/components/AppShell";
 import { ToastProvider } from "@/components/Toaster";
 
 export const metadata: Metadata = {
-  title: "ClubHop — players club deals around Reno–Tahoe",
-  description: "Sign-up offers from players clubs in Reno, Sparks, Carson City, Lake Tahoe and Fallon. Prototype with sample data.",
+  title: "ClubHop · Reno players club deals",
+  description: "Real players club sign-up offers in Reno, Sparks, Carson City, Lake Tahoe and Fallon, from each casino’s own site.",
   applicationName: "ClubHop",
   appleWebApp: { capable: true, title: "ClubHop", statusBarStyle: "default" },
   formatDetection: { telephone: false },

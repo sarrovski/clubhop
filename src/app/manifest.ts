@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "ClubHop",
     short_name: "ClubHop",
-    description: "Players club sign-up deals and road trips around Reno–Tahoe. Prototype with sample data.",
+    description: "Players club sign-up offers around Reno, Nevada, and road trips that stop at them.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

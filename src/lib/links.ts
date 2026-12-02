@@ -1,3 +1,4 @@
+import { isCoordinatePlace } from "./geocode";
 import type { Casino, Place } from "./types";
 
 export function googleDirectionsUrl(c: Pick<Casino, "lat" | "lng">): string {
@@ -17,9 +18,9 @@ export function isApplePlatform(): boolean {
 export function googleTripUrl(from: Place, to: Place, stops: Pick<Casino, "lat" | "lng">[]): string {
   const params = new URLSearchParams({
     api: "1",
-    // "Current location" means nothing to Google Maps; send coordinates for it.
-    origin: from.id === "current" ? `${from.lat},${from.lng}` : from.label,
-    destination: to.label,
+    // Typed addresses and "Current location" go as coordinates; known towns by name.
+    origin: isCoordinatePlace(from) ? `${from.lat},${from.lng}` : from.label,
+    destination: isCoordinatePlace(to) ? `${to.lat},${to.lng}` : to.label,
     travelmode: "driving",
   });
   if (stops.length) params.set("waypoints", stops.slice(0, 9).map((s) => `${s.lat},${s.lng}`).join("|"));

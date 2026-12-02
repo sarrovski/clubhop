@@ -2,7 +2,6 @@
 
 import {
   ChevronDown,
-  Clock,
   Heart,
   LayoutList,
   LocateFixed,
@@ -14,16 +13,17 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
-import { CASINOS, OFFER_TYPE_LABEL, TOWNS } from "@/lib/data";
-import { plural, sumValues } from "@/lib/format";
+import { CASINOS, hasOffer, OFFER_TYPE_LABEL, TOWNS } from "@/lib/data";
+import { plural } from "@/lib/format";
 import { HERO_PHOTOS } from "@/lib/images";
 import type { OfferType } from "@/lib/types";
 import { useApp } from "../AppProvider";
-import { SampleNote } from "../SampleNote";
+import { Disclaimer } from "../Disclaimer";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { OptionSheet, type Option } from "../ui/OptionSheet";
 import { Photo } from "../ui/Photo";
+import { PlaceSearch } from "../ui/PlaceSearch";
 import { CasinoCard } from "./CasinoCard";
 import { applyFilters, DEFAULT_FILTERS, hasActiveFilters, type DealFilters, type SortKey, type TypeFilter } from "./filters";
 import { HowItWorks } from "./HowItWorks";
@@ -32,26 +32,28 @@ import { HowItWorks } from "./HowItWorks";
 const DealsMap = dynamic(() => import("./DealsMap").then((m) => m.DealsMap), { ssr: false });
 
 const TYPE_CHIPS: { value: TypeFilter; label: string }[] = [
-  { value: "all", label: "All" },
+  { value: "all", label: "All clubs" },
+  { value: "offers", label: "With sign-up offer" },
   ...(Object.keys(OFFER_TYPE_LABEL) as OfferType[]).map((t) => ({ value: t, label: OFFER_TYPE_LABEL[t] })),
 ];
 
 const AREA_OPTIONS: Option<string>[] = [
-  { value: "all", label: "Reno–Tahoe", hint: "All towns in the area" },
+  { value: "all", label: "All towns", hint: "Reno, Sparks, Verdi, Carson City, Fallon and Stateline" },
   ...TOWNS.map((t) => ({ value: t, label: t })),
 ];
 
 const SORT_OPTIONS: Option<SortKey>[] = [
+  { value: "recommended", label: "Offers first", hint: "Clubs with a sign-up offer, nearest first" },
   { value: "nearest", label: "Nearest", hint: "Closest first" },
-  { value: "value", label: "Best value", hint: "Biggest offers first" },
-  { value: "verified", label: "Recently verified", hint: "Freshest checks first" },
+  { value: "offer", label: "Biggest offer", hint: "Largest stated amount first" },
+  { value: "name", label: "Name", hint: "A to Z" },
 ];
 
 type View = "list" | "map";
 
 export function DealsScreen() {
   const {
-    joined, isJoined, openCasino, saved, origin, locationStatus, locateMe, resetLocation,
+    joined, isJoined, openCasino, saved, origin, setOriginPlace, resetLocation,
   } = useApp();
   const [filters, setFilters] = useState<DealFilters>(DEFAULT_FILTERS);
   const [showJoined, setShowJoined] = useState(false);
@@ -66,8 +68,10 @@ export function DealsScreen() {
     [matching, showJoined, joined],
   );
   const hiddenJoined = matching.length - visible.length;
-  const freePlayShown = sumValues(visible.filter((r) => !joined.has(r.casino.id)).map((r) => r.casino)).freePlay;
-  const areaLabel = filters.town !== "all" ? filters.town : origin.isDevice ? "Near you" : "Reno–Tahoe";
+  const withOffers = visible.filter((r) => hasOffer(r.casino) && !joined.has(r.casino.id)).length;
+  const isDefaultOrigin = !origin.isDevice && origin.label === "downtown Reno";
+  const areaLabel =
+    filters.town !== "all" ? filters.town : origin.isDevice ? "Near you" : isDefaultOrigin ? "Reno area" : `Near ${origin.label}`;
 
   return (
     <div className="animate-fade-in">
@@ -92,7 +96,7 @@ export function DealsScreen() {
           <div className="mt-auto text-white">
             <h1 className="text-display font-bold md:text-hero">Sign-up deals</h1>
             <p className="mt-1 text-base text-white/90 md:mt-2 md:text-lg">
-              Free play, points and perks for new members around Reno–Tahoe
+              Real players club offers around Reno, from each casino’s own site
             </p>
           </div>
         </div>
@@ -146,10 +150,6 @@ export function DealsScreen() {
             </Chip>
           ))}
           <span aria-hidden="true" className="my-2 w-px shrink-0 bg-black/10" />
-          <Chip selected={filters.openNow} onClick={() => update({ openNow: !filters.openNow })}>
-            <Clock aria-hidden="true" className="h-4 w-4" />
-            Open now
-          </Chip>
           <Chip selected={filters.savedOnly} onClick={() => update({ savedOnly: !filters.savedOnly })}>
             <Heart aria-hidden="true" className={`h-4 w-4 ${filters.savedOnly ? "fill-white" : ""}`} />
             Saved{saved.size ? ` (${saved.size})` : ""}
@@ -161,13 +161,8 @@ export function DealsScreen() {
 
       <div className="page-x mt-3 flex min-h-tap flex-wrap items-center justify-between gap-2 md:mt-5">
         <p className="text-base" aria-live="polite">
-          <span className="font-semibold">{plural(visible.length, "deal", "deals")}</span>
-          {freePlayShown > 0 && (
-            <>
-              {" · "}
-              <span className="font-semibold text-money">up to ${freePlayShown} free play</span>
-            </>
-          )}
+          <span className="font-semibold">{plural(visible.length, "club", "clubs")}</span>
+          {withOffers > 0 && <> · {withOffers} with a sign-up offer</>}
         </p>
         <div role="group" aria-label="View" className="flex rounded-full bg-surface p-1">
           {(
@@ -229,37 +224,41 @@ export function DealsScreen() {
         </ul>
       )}
 
-      <SampleNote className="mt-4 md:mt-10" />
+      <Disclaimer className="mt-4 md:mt-10" />
 
       <OptionSheet
         open={sheet === "area"}
         onClose={() => setSheet(null)}
-        title="Choose area"
-        description={`Distances are measured from ${origin.isDevice ? "your location" : "downtown Reno"}.`}
+        title="Location"
         options={AREA_OPTIONS}
         value={filters.town}
         onChange={(town) => update({ town })}
         header={
-          <div className="mb-3">
-            {origin.isDevice ? (
-              <Button variant="tinted" block onClick={resetLocation}>
+          <div className="mb-4">
+            <PlaceSearch
+              label="Measure distances from"
+              labelAbove
+              inline
+              value={{ id: "origin", label: origin.isDevice ? "Current location" : origin.label, lat: origin.lat, lng: origin.lng }}
+              onSelect={setOriginPlace}
+            />
+            <p className="mt-2 text-sm text-muted">
+              Type a town, address or hotel, or use your current location. It stays on this device.
+            </p>
+            {!isDefaultOrigin && (
+              <Button variant="plain" onClick={resetLocation} className="-ml-2 px-2">
                 <MapPin aria-hidden="true" className="h-5 w-5" />
-                Measure from downtown Reno instead
-              </Button>
-            ) : (
-              <Button variant="tinted" block onClick={locateMe} disabled={locationStatus === "locating"}>
-                <LocateFixed aria-hidden="true" className="h-5 w-5" />
-                {locationStatus === "locating" ? "Finding you…" : "Use my location"}
+                Use downtown Reno again
               </Button>
             )}
-            <p className="mt-2 text-sm text-muted">Your location stays on this device and is only used for distances.</p>
+            <h3 className="mt-4 text-lg font-semibold">Show clubs in</h3>
           </div>
         }
       />
       <OptionSheet
         open={sheet === "sort"}
         onClose={() => setSheet(null)}
-        title="Sort deals"
+        title="Sort clubs"
         options={SORT_OPTIONS}
         value={filters.sort}
         onChange={(sort) => update({ sort })}

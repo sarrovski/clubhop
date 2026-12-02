@@ -2,7 +2,8 @@
 
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { forwardRef } from "react";
-import { describeTotals, formatDuration, formatMiles, plural, sumValues } from "@/lib/format";
+import { hasOffer } from "@/lib/data";
+import { formatDuration, formatMiles, plural } from "@/lib/format";
 import { googleTripUrl } from "@/lib/links";
 import type { RouteResult } from "@/lib/route";
 import type { Place } from "@/lib/types";
@@ -33,7 +34,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
   ref,
 ) {
   const stops = plan?.stops ?? [];
-  const totals = describeTotals(sumValues(stops.map((s) => s.casino)));
+  const offers = stops.filter((s) => hasOffer(s.casino)).map((s) => s.casino.offerLabel);
   const ready = !loading && plan && route;
 
   return (
@@ -53,7 +54,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
           <div aria-live="polite">
             <div className="flex items-start justify-between gap-2">
               <h2 id="trip-sheet-title" className="text-title font-bold">
-                {stops.length ? `${plural(stops.length, "stop", "stops")} on your route` : "No stops on your route"}
+                {stops.length ? `${plural(stops.length, "club", "clubs")} on your route` : "No clubs on your route"}
               </h2>
               {stops.length > 0 && (
                 <button
@@ -81,10 +82,15 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
                   ? ` · about ${formatDuration(route.minutes + plan.addedMinutes)} with stops (${formatDuration(route.minutes)} driving)`
                   : ` · ${formatDuration(route.minutes)} driving`}
             </p>
-            {totals.length > 0 ? (
-              <p className="mt-2 text-lg leading-6 font-semibold text-money">Up to {totals.join(" · ")}</p>
+            {offers.length > 0 ? (
+              <p className="mt-2 text-base leading-6">
+                <span className="font-semibold">{plural(offers.length, "sign-up offer", "sign-up offers")}: </span>
+                <span className="font-semibold text-money">{offers.join(" · ")}</span>
+              </p>
+            ) : stops.length > 0 ? (
+              <p className="mt-2 text-base text-muted">These clubs are free to join but publish no sign-up offer.</p>
             ) : (
-              <p className="mt-2 text-base text-muted">Raise the max detour to find deals near this route.</p>
+              <p className="mt-2 text-base text-muted">Raise the max detour to find clubs near this route.</p>
             )}
           </div>
         ) : (
@@ -134,7 +140,7 @@ export const TripSheet = forwardRef<HTMLElement, TripSheetProps>(function TripSh
           )}
           {ready && stops.length > 0 && (
             <p className="py-2 text-sm text-muted">
-              Times include about 15 min at each desk. Set yourself a budget before you go, and stick to it.
+              Times include about 15 min at each desk. Offers change; check each casino’s site before you go. Set yourself a budget, and stick to it.
             </p>
           )}
           {ready && plan.skippedJoined.length > 0 && (

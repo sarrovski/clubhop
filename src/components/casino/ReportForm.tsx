@@ -11,8 +11,8 @@ export const REPORT_FORM_ID = "report-deal-form";
 const REASONS = [
   "The offer amount is different",
   "The offer has ended",
+  "There’s a new offer we don’t show",
   "The conditions are different",
-  "The desk hours are wrong",
   "Something else",
 ] as const;
 

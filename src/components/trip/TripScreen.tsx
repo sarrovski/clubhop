@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CASINOS, getCasino, PLACES } from "@/lib/data";
+import { CASINOS, getCasino, getPlace } from "@/lib/data";
 import { readJson, STORAGE_KEYS, writeJson } from "@/lib/storage";
 import type { Place } from "@/lib/types";
 import { useMediaQuery, WEB_LAYOUT_QUERY } from "@/lib/useMediaQuery";
@@ -13,13 +13,24 @@ import { TripMap } from "./TripMap";
 import { TripSheet } from "./TripSheet";
 import { useRoute } from "./useRoute";
 
-const DEFAULT_TRIP = { fromId: "reno", toId: "south-lake-tahoe", detour: 2 };
-const CURRENT_ID = "current";
-
 interface SavedTrip {
-  fromId: string;
-  toId: string;
+  from: Place;
+  to: Place;
   detour: number;
+}
+
+const DEFAULT_TRIP: SavedTrip = { from: getPlace("reno"), to: getPlace("south-lake-tahoe"), detour: 2 };
+
+/** Reads the saved trip, upgrading the older { fromId, toId } shape. */
+function loadTrip(): SavedTrip {
+  const raw = readJson<Partial<SavedTrip> & { fromId?: string; toId?: string }>(STORAGE_KEYS.trip, {});
+  const valid = (p: unknown): p is Place =>
+    typeof p === "object" && p !== null && typeof (p as Place).lat === "number" && typeof (p as Place).label === "string";
+  return {
+    from: valid(raw.from) ? raw.from : raw.fromId ? getPlace(raw.fromId) : DEFAULT_TRIP.from,
+    to: valid(raw.to) ? raw.to : raw.toId ? getPlace(raw.toId) : DEFAULT_TRIP.to,
+    detour: typeof raw.detour === "number" ? raw.detour : DEFAULT_TRIP.detour,
+  };
 }
 
 /** Tracks an element's height. When `freeze` is true the last value is kept. */
@@ -41,28 +52,17 @@ function useHeight<T extends HTMLElement>(initial: number, freeze = false) {
 }
 
 export function TripScreen() {
-  const { isJoined, joined, openCasino, origin } = useApp();
+  const { isJoined, joined, openCasino } = useApp();
   const toast = useToast();
   const isWeb = useMediaQuery(WEB_LAYOUT_QUERY);
-  const [trip, setTrip] = useState<SavedTrip>(() => ({ ...DEFAULT_TRIP, ...readJson<Partial<SavedTrip>>(STORAGE_KEYS.trip, {}) }));
+  const [trip, setTrip] = useState<SavedTrip>(loadTrip);
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState(false);
   const [headerRef, headerHeight] = useHeight<HTMLElement>(180);
   // Frame the map against the resting (collapsed) sheet, not the expanded one.
   const [sheetRef, sheetHeight] = useHeight<HTMLElement>(360, expanded);
 
-  // "Current location" is offered once the user has shared their location.
-  const places = useMemo<Place[]>(
-    () =>
-      origin.isDevice
-        ? [{ id: CURRENT_ID, label: "Current location", lat: origin.lat, lng: origin.lng }, ...PLACES]
-        : PLACES,
-    [origin],
-  );
-  const resolve = (id: string, fallback: string) =>
-    places.find((p) => p.id === id) ?? places.find((p) => p.id === fallback) ?? PLACES[0];
-  const from = useMemo(() => resolve(trip.fromId, DEFAULT_TRIP.fromId), [places, trip.fromId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const to = useMemo(() => resolve(trip.toId, DEFAULT_TRIP.toId), [places, trip.toId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { from, to } = trip;
   const { route, loading } = useRoute(from, to);
 
   useEffect(() => writeJson(STORAGE_KEYS.trip, trip), [trip]);
@@ -111,12 +111,7 @@ export function TripScreen() {
         >
           <div className="glass-strong rounded-panel p-3 shadow-glass ring-1 ring-black/5">
             <h1 className="px-1 pb-2 text-title font-bold">Plan a trip</h1>
-            <PlaceFields
-              places={places}
-              fromId={from.id}
-              toId={to.id}
-              onChange={(fromId, toId) => setTrip((t) => ({ ...t, fromId, toId }))}
-            />
+            <PlaceFields from={from} to={to} onChange={(f, t) => setTrip((prev) => ({ ...prev, from: f, to: t }))} />
           </div>
         </header>
 

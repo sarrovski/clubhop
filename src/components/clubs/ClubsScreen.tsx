@@ -1,19 +1,17 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { CASINOS } from "@/lib/data";
-import { sumValues } from "@/lib/format";
+import { CASINOS, hasOffer } from "@/lib/data";
 import { casinoPhoto, HERO_PHOTOS } from "@/lib/images";
 import { useApp } from "../AppProvider";
-import { SampleNote } from "../SampleNote";
+import { Disclaimer } from "../Disclaimer";
 import { Preferences } from "./Preferences";
 import { Checkbox } from "../ui/Checkbox";
 import { Photo } from "../ui/Photo";
 
 export function ClubsScreen() {
   const { joined, isJoined, setJoined, openCasino } = useApp();
-  const remaining = CASINOS.filter((c) => !joined.has(c.id));
-  const freePlayLeft = sumValues(remaining).freePlay;
+  const offersLeft = CASINOS.filter((c) => !joined.has(c.id) && hasOffer(c));
   const sorted = [...CASINOS].sort((a, b) => a.town.localeCompare(b.town) || a.name.localeCompare(b.name));
 
   return (
@@ -37,8 +35,8 @@ export function ClubsScreen() {
         </div>
         <div className="glass-strong rounded-panel p-4 shadow-glass ring-1 ring-black/5">
           <dt className="text-base text-muted">Offers left</dt>
-          <dd className="mt-1 text-display font-bold tabular-nums">{remaining.length}</dd>
-          <dd className="text-xl leading-6 font-bold text-money">${freePlayLeft} free play</dd>
+          <dd className="mt-1 text-display font-bold tabular-nums">{offersLeft.length}</dd>
+          <dd className="text-base text-muted">sign-up offers you can still get</dd>
         </div>
       </dl>
 
@@ -67,7 +65,8 @@ export function ClubsScreen() {
                       `${c.town} · Member · sign-up offer used`
                     ) : (
                       <>
-                        {c.town} · <span className="font-semibold text-money">{c.offerLabel}</span>
+                        {c.town} ·{" "}
+                        <span className={`font-semibold ${hasOffer(c) ? "text-money" : "text-ink"}`}>{c.offerLabel}</span>
                       </>
                     )}
                   </span>
@@ -91,7 +90,7 @@ export function ClubsScreen() {
 
       <Preferences />
 
-      <SampleNote className="mt-4 md:mt-10" />
+      <Disclaimer className="mt-4 md:mt-10" />
     </div>
   );
 }

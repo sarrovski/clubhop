@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import credits from "@data/image-credits.json";
+import { LAST_CHECKED } from "@/lib/data";
+import { formatChecked } from "@/lib/format";
 import { BottomSheet } from "./ui/BottomSheet";
 
 interface Credit {
@@ -14,13 +16,14 @@ interface Credit {
   changes: string;
 }
 
-export function SampleNote({ className = "" }: { className?: string }) {
+export function Disclaimer({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <footer className={`page-x py-6 text-sm text-muted ${className}`}>
       <p className="md:max-w-3xl">
-        Prototype. All casinos, offers and codes are sample data, not real promotions. Photos are illustrative and do
-        not show these casinos. Distances are from downtown Reno.
+        Offers are taken from each casino’s own website ({formatChecked(LAST_CHECKED).replace("Checked", "checked")}) and can change at any
+        time. Always confirm at the players club desk. ClubHop isn’t affiliated with or endorsed by these casinos. Photos
+        are illustrative and don’t show these casinos.
       </p>
       <p className="mt-2">
         Must be 21+. Gambling problem? Call{" "}

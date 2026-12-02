@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MlMap, Marker } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { clusterOnScreen, zoomToCluster, type Cluster } from "@/lib/cluster";
-import { offerShort } from "@/lib/data";
+import { hasOffer, offerShort } from "@/lib/data";
 import { boundsOf } from "@/lib/geo";
 import { loadMapLib, MAP_STYLE_URL, type MapLib } from "@/lib/maplibre";
 import type { LngLat, Origin } from "@/lib/types";
@@ -99,7 +99,7 @@ export function DealsMap({ rows, origin, isJoined, onOpen }: DealsMapProps) {
     const clusters = clusterOnScreen(map, rows, (r) => [r.casino.lng, r.casino.lat], PIN_BOX);
     for (const cluster of clusters) {
       add(
-        cluster.items.length === 1 ? dealPin(cluster.items[0], isJoined, onOpenRef) : clusterPin(map, cluster, isJoined),
+        cluster.items.length === 1 ? dealPin(cluster.items[0], isJoined, onOpenRef) : clusterPin(map, cluster),
         cluster.lngLat,
       );
     }
@@ -146,24 +146,24 @@ function dealPin(
   const joined = isJoined(casino.id);
   return pinButton(
     `${casino.name}, ${joined ? "joined" : casino.offerLabel}`,
-    `<span aria-hidden="true" class="${PILL} ${joined ? "bg-surface-strong text-muted" : "bg-ink text-white"}">${
+    `<span aria-hidden="true" class="${PILL} ${
+      joined ? "bg-surface-strong text-muted" : hasOffer(casino) ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-black/10"
+    }">${
       joined ? "Joined" : offerShort(casino)
     }</span>`,
     () => onOpenRef.current(casino.id),
   );
 }
 
-function clusterPin(map: MlMap, cluster: Cluster<DealRow>, isJoined: (id: string) => boolean): HTMLElement {
+function clusterPin(map: MlMap, cluster: Cluster<DealRow>): HTMLElement {
   const n = cluster.items.length;
-  const freePlay = cluster.items
-    .filter((r) => !isJoined(r.casino.id))
-    .reduce((sum, r) => sum + r.casino.freePlayValue, 0);
+  const withOffers = cluster.items.filter((r) => hasOffer(r.casino)).length;
   const names = cluster.items.map((r) => r.casino.name).join(", ");
   return pinButton(
-    `${n} deals here: ${names}. Zoom in to see them`,
+    `${n} clubs here, ${withOffers} with sign-up offers: ${names}. Zoom in to see them`,
     `<span aria-hidden="true" class="${PILL} flex items-center gap-1.5 bg-white py-1.5 pl-1.5 text-ink ring-1 ring-black/10">
        <span class="flex h-6 min-w-6 items-center justify-center rounded-full bg-ink px-1.5 text-white">${n}</span>
-       deals${freePlay ? ` · $${freePlay}` : ""}
+       clubs
      </span>`,
     () => zoomToCluster(map, cluster.items.map((r) => [r.casino.lng, r.casino.lat])),
   );

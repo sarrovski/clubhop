@@ -34,7 +34,7 @@ export function TopNav() {
             })}
           </ul>
         </nav>
-        <p className="hidden text-sm text-muted lg:block">21+ · Sample data · Reno–Tahoe</p>
+        <p className="hidden text-sm text-muted lg:block">21+ · Offers from casino websites · Reno area</p>
       </div>
     </header>
   );

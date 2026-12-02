@@ -9,14 +9,14 @@ import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Photo } from "../ui/Photo";
 import { CasinoInfo } from "./CasinoInfo";
-import { CodeView } from "./CodeView";
+import { ClaimView } from "./ClaimView";
 import { ReportForm, REPORT_FORM_ID } from "./ReportForm";
 
-type View = "info" | "code" | "report" | "reported";
+type View = "info" | "claim" | "report" | "reported";
 
 const TITLES: Record<Exclude<View, "info">, string> = {
-  code: "Your sign-up code",
-  report: "Report wrong deal",
+  claim: "How to join",
+  report: "Report a change",
   reported: "Thanks for the heads-up",
 };
 
@@ -43,11 +43,11 @@ export function CasinoSheet() {
         I haven’t joined this club
       </Button>
     ) : (
-      <Button block onClick={() => setView("code")}>
-        Get my code
+      <Button block onClick={() => setView("claim")}>
+        How to join
       </Button>
     ),
-    code: (
+    claim: (
       <Button block onClick={closeCasino}>
         Done
       </Button>
@@ -59,7 +59,7 @@ export function CasinoSheet() {
     ),
     reported: (
       <Button block onClick={() => setView("info")}>
-        Back to deal
+        Back to {casino.name}
       </Button>
     ),
   };
@@ -83,8 +83,8 @@ export function CasinoSheet() {
       }
     >
       {view === "info" && <CasinoInfo casino={casino} joined={joined} onReport={() => setView("report")} />}
-      {view === "code" && (
-        <CodeView
+      {view === "claim" && (
+        <ClaimView
           casino={casino}
           joined={joined}
           onMarkJoined={() => setJoined(casino.id, true)}
@@ -100,8 +100,8 @@ export function CasinoSheet() {
       )}
       {view === "reported" && (
         <p className="pt-2 text-base text-muted">
-          We saved your report about {casino.name} on this device. In the full app, our team re-checks reported deals
-          within 48 hours and updates the “verified” date.
+          We saved your note about {casino.name} on this device. ClubHop is a prototype, so reports aren’t sent
+          anywhere yet. In the meantime, the casino’s own site has the current offer.
         </p>
       )}
     </BottomSheet>

@@ -21,7 +21,7 @@ export const STORAGE_KEYS = {
   joined: "clubhop.joinedClubs",
   reports: "clubhop.reports",
   saved: "clubhop.savedDeals",
-  birthMonth: "clubhop.birthMonth",
+  origin: "clubhop.origin",
   useLocation: "clubhop.useLocation",
   trip: "clubhop.trip",
   howItWorks: "clubhop.howItWorksDismissed",

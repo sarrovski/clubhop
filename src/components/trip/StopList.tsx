@@ -1,4 +1,5 @@
 import { ChevronRight, X } from "lucide-react";
+import { hasOffer } from "@/lib/data";
 import { formatMiles } from "@/lib/format";
 import { casinoPhoto } from "@/lib/images";
 import { Photo } from "../ui/Photo";
@@ -31,7 +32,9 @@ export function StopList({ stops, onOpen, onRemove }: StopListProps) {
             <span className="min-w-0 flex-1">
               <span className="sr-only">Stop {i + 1}: </span>
               <span className="block text-base leading-6 font-semibold">{s.casino.name}</span>
-              <span className="block text-base font-semibold text-money">{s.casino.offerLabel}</span>
+              <span className={`block text-base font-semibold ${hasOffer(s.casino) ? "text-money" : "text-ink"}`}>
+                {s.casino.offerLabel}
+              </span>
               <span className="block text-sm text-muted">
                 {s.casino.town} · {s.offRouteMiles < 0.1 ? "on route" : `${formatMiles(s.offRouteMiles)} off route`} · adds
                 about {stopMinutes(s)} min

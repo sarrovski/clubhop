@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 import { readJson, STORAGE_KEYS, writeJson } from "@/lib/storage";
 
 const STEPS = [
-  { title: "Pick a deal", text: "Sign-up offers are for new members, once per club." },
-  { title: "Show your code", text: "At the players club desk, with a valid photo ID. Joining is free." },
-  { title: "Enjoy, then mark it joined", text: "We’ll hide that club’s offer so your list stays fresh." },
+  { title: "Pick a club", text: "Sign-up offers are for new members, once per club. Joining is free." },
+  { title: "Join at the desk", text: "Bring a valid photo ID and ask for the new-member offer. Offers can change." },
+  { title: "Mark it joined", text: "We’ll hide that club so your list shows only offers you can still get." },
 ];
 
 /** First-visit explainer. Dismissal is remembered on this device. */

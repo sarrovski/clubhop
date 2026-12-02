@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getCasino, HOME_POINT } from "@/lib/data";
+import { shortLabel } from "@/lib/geocode";
 import { readJson, STORAGE_KEYS, writeJson } from "@/lib/storage";
-import type { Origin } from "@/lib/types";
+import type { Origin, Place } from "@/lib/types";
 import { useToast } from "./Toaster";
 
 type AgeStatus = "unknown" | "confirmed" | "denied";
@@ -22,14 +23,11 @@ interface AppState {
   isSaved: (id: string) => boolean;
   toggleSaved: (id: string) => void;
 
-  /** 0–11, or null when not set. */
-  birthMonth: number | null;
-  setBirthMonth: (month: number | null) => void;
-
-  /** Where distances are measured from: the device, or downtown Reno. */
+  /** Where distances are measured from: downtown Reno, the device, or a place the user typed. */
   origin: Origin;
   locationStatus: LocationStatus;
-  locateMe: () => void;
+  /** Measure from a chosen place ("current" = the device). */
+  setOriginPlace: (place: Place) => void;
   resetLocation: () => void;
 
   /** Casino shown in the detail sheet; mirrored in the URL as ?casino=id. */
@@ -58,7 +56,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [age, setAge] = useState<AgeStatus>("unknown");
   const [joined, setJoinedState] = useState<Set<string>>(new Set());
   const [saved, setSavedState] = useState<Set<string>>(new Set());
-  const [birthMonth, setBirthMonthState] = useState<number | null>(null);
   const [origin, setOrigin] = useState<Origin>(HOME_POINT);
   const [locationStatus, setLocationStatus] = useState<LocationStatus>("idle");
   const [openCasinoId, setOpenCasinoId] = useState<string | null>(null);
@@ -95,7 +92,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (readJson<boolean>(STORAGE_KEYS.age, false)) setAge("confirmed");
     setJoinedState(new Set(readJson<string[]>(STORAGE_KEYS.joined, [])));
     setSavedState(new Set(readJson<string[]>(STORAGE_KEYS.saved, [])));
-    setBirthMonthState(readJson<number | null>(STORAGE_KEYS.birthMonth, null));
+    const storedOrigin = readJson<Origin | null>(STORAGE_KEYS.origin, null);
+    if (storedOrigin && !storedOrigin.isDevice) setOrigin(storedOrigin);
     setOpenCasinoId(casinoFromUrl());
     setHydrated(true);
 
@@ -174,16 +172,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [saved, toast],
   );
 
-  const setBirthMonth = useCallback((month: number | null) => {
-    setBirthMonthState(month);
-    writeJson(STORAGE_KEYS.birthMonth, month);
-  }, []);
-
   const resetLocation = useCallback(() => {
     setOrigin(HOME_POINT);
     setLocationStatus("idle");
     writeJson(STORAGE_KEYS.useLocation, false);
+    writeJson(STORAGE_KEYS.origin, null);
   }, []);
+
+  const setOriginPlace = useCallback(
+    (place: Place) => {
+      if (place.id === "current") {
+        setOrigin({ label: "you", lat: place.lat, lng: place.lng, isDevice: true });
+        writeJson(STORAGE_KEYS.useLocation, true);
+        writeJson(STORAGE_KEYS.origin, null);
+        toast("Distances now start from your location.");
+        return;
+      }
+      const next: Origin = { label: shortLabel(place), lat: place.lat, lng: place.lng, isDevice: false };
+      setOrigin(next);
+      writeJson(STORAGE_KEYS.useLocation, false);
+      writeJson(STORAGE_KEYS.origin, next);
+      toast(`Distances now start from ${next.label}.`);
+    },
+    [toast],
+  );
 
   const value = useMemo<AppState>(
     () => ({
@@ -196,19 +208,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saved,
       isSaved: (id) => saved.has(id),
       toggleSaved,
-      birthMonth,
-      setBirthMonth,
       origin,
       locationStatus,
-      locateMe: () => locate(false),
+      setOriginPlace,
       resetLocation,
       openCasinoId,
       openCasino,
       closeCasino,
     }),
     [
-      hydrated, age, confirmAge, joined, setJoined, saved, toggleSaved, birthMonth, setBirthMonth,
-      origin, locationStatus, locate, resetLocation, openCasinoId, openCasino, closeCasino,
+      hydrated, age, confirmAge, joined, setJoined, saved, toggleSaved,
+      origin, locationStatus, setOriginPlace, resetLocation, openCasinoId, openCasino, closeCasino,
     ],
   );
 
